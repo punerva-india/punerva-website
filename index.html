@@ -1496,6 +1496,7 @@
     }
 
     function closeAuthModal() {
+      pendingCheckoutAfterAuth = false;
       document.getElementById('auth-modal').classList.add('hidden');
       hideAuthError();
     }
@@ -1635,6 +1636,8 @@
       completeUserSession({ name: user.name, email: user.email, phone: user.phone, provider: user.provider });
     }
 
+    let pendingCheckoutAfterAuth = false;
+
     function completeUserSession(user) {
       state.currentUser = user;
       saveState();
@@ -1643,6 +1646,10 @@
       prefillFormsFromUser();
       showToast(`Welcome, ${user.name}!`);
       if (state.activePage === 'account') renderAccountPage();
+      if (pendingCheckoutAfterAuth) {
+        pendingCheckoutAfterAuth = false;
+        openCheckoutModal();
+      }
     }
 
     function signOutCustomer() {
@@ -1688,7 +1695,7 @@
       }
 
       const u = state.currentUser;
-      const myOrders = state.orders.filter(o => (o.email && o.email.toLowerCase() === u.email.toLowerCase()) || o.customerName === u.name);
+      const myOrders = state.orders.filter(o => (o.userEmail && o.userEmail.toLowerCase() === u.email.toLowerCase()) || (o.email && o.email.toLowerCase() === u.email.toLowerCase()));
       const myRecycles = state.recyclingRequests.filter(r => (r.userEmail && r.userEmail.toLowerCase() === u.email.toLowerCase()) || r.name === u.name);
 
       container.innerHTML = `
@@ -1983,11 +1990,16 @@
       const { items, total } = computeCartTotals();
       if (items.length === 0) return;
       closeCart();
-      if (state.currentUser) {
-        document.getElementById('co-name').value = state.currentUser.name || '';
-        document.getElementById('co-email').value = state.currentUser.email || '';
-        document.getElementById('co-phone').value = state.currentUser.phone || '';
+      if (!state.currentUser) {
+        pendingCheckoutAfterAuth = true;
+        showToast('Please Login or Sign Up first to place an order and save your order history.', 'error');
+        openAuthModal('login');
+        showAuthError('Login or Sign Up is required before checkout so your order is saved to your Order History.');
+        return;
       }
+      document.getElementById('co-name').value = state.currentUser.name || '';
+      document.getElementById('co-email').value = state.currentUser.email || '';
+      document.getElementById('co-phone').value = state.currentUser.phone || '';
       document.getElementById('co-summary-total').textContent = `₹${total.toLocaleString('en-IN')}`;
       document.getElementById('checkout-form-view').classList.remove('hidden');
       document.getElementById('checkout-success-view').classList.add('hidden');
@@ -2000,12 +2012,21 @@
 
     function handleCheckoutSubmit(e) {
       e.preventDefault();
+      if (!state.currentUser) {
+        pendingCheckoutAfterAuth = true;
+        closeCheckoutModal();
+        showToast('Please Login or Sign Up first to place an order.', 'error');
+        openAuthModal('login');
+        showAuthError('Login or Sign Up is required before checkout so your order is saved to your Order History.');
+        return;
+      }
       const { items, subtotal, delivery, total } = computeCartTotals();
       if (items.length === 0) return;
 
       const orderId = `PUN-ORD-${Date.now().toString().slice(-6)}`;
       const order = {
         id: orderId,
+        userEmail: state.currentUser.email.toLowerCase(),
         customerName: document.getElementById('co-name').value.trim(),
         phone: document.getElementById('co-phone').value.trim(),
         email: document.getElementById('co-email').value.trim().toLowerCase(),
