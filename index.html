@@ -37,6 +37,7 @@
   </script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
@@ -778,7 +779,9 @@
                 <strong>Note:</strong> Programme is subject to availability and physical verification of clean, non-plastic floral waste at the collection point.
               </div>
 
-              <button type="submit" class="w-full btn-primary py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2">
+              <div id="rec-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
+
+              <button type="submit" id="rec-submit-btn" class="w-full btn-primary py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 <span>Submit Recycling Request</span>
               </button>
@@ -845,8 +848,9 @@
               <p class="text-xs text-cream/80">Receive updates on new dhoop launches, collection drives, and impact milestones.</p>
               <form id="newsletter-form" onsubmit="handleNewsletterSubmit(event)" class="flex gap-2">
                 <input id="newsletter-email" type="email" required placeholder="Enter your email" class="flex-1 px-4 py-2.5 rounded-full bg-white/15 border border-white/25 text-sm text-white placeholder:text-cream/60 focus:outline-none focus:border-gold" />
-                <button type="submit" class="btn-gold px-5 py-2.5 rounded-full text-xs font-semibold shrink-0">Subscribe</button>
+                <button type="submit" id="newsletter-submit-btn" class="btn-gold px-5 py-2.5 rounded-full text-xs font-semibold shrink-0">Subscribe</button>
               </form>
+              <p id="newsletter-feedback" class="hidden text-xs font-medium"></p>
             </div>
           </div>
 
@@ -877,7 +881,9 @@
                 <label for="c-message" class="block text-xs font-semibold text-charcoal/80 mb-1">Message *</label>
                 <textarea id="c-message" rows="4" required placeholder="Tell us how we can collaborate or help..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest"></textarea>
               </div>
-              <button type="submit" class="btn-primary px-7 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2">
+              <div id="c-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
+
+              <button type="submit" id="c-submit-btn" class="btn-primary px-7 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2">
                 <span>Send Message</span>
                 <i data-lucide="send" class="w-4 h-4"></i>
               </button>
@@ -984,33 +990,26 @@
         <button type="button" id="auth-tab-signup" onclick="setAuthTab('signup')" class="py-2 rounded-full text-xs font-semibold transition-colors text-charcoal/80">Sign Up</button>
       </div>
 
-      <!-- Continue with Google -->
-      <button type="button" onclick="openGoogleSignInFlow()" class="w-full py-2.5 px-4 rounded-full bg-white border border-beige hover:border-forest shadow-sm flex items-center justify-center gap-3 text-xs sm:text-sm font-semibold text-charcoal transition-all">
+      <!-- Continue with Google (Disabled until Google OAuth is enabled in Supabase) -->
+      <button type="button" onclick="openGoogleSignInFlow()" disabled aria-disabled="true" title="Google Sign-In is currently unavailable" class="w-full py-2.5 px-4 rounded-full bg-white/60 border border-beige opacity-60 cursor-not-allowed shadow-sm flex items-center justify-center gap-3 text-xs sm:text-sm font-semibold text-charcoal/70 transition-all">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
           <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
           <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
         </svg>
-        <span>Continue with Google</span>
+        <span>Continue with Google (Unavailable)</span>
       </button>
-
-      <!-- Google Account Quick Entry -->
-      <form id="google-quick-form" onsubmit="completeGoogleSignIn(event)" class="hidden p-4 rounded-2xl bg-white border border-beige space-y-2.5">
-        <p class="text-xs font-semibold text-forest">Google Account Sign-In</p>
-        <input id="g-name" type="text" required placeholder="Your Google Full Name" class="w-full px-3.5 py-2 rounded-xl bg-cream/50 border border-beige text-xs focus:outline-none focus:border-forest" />
-        <input id="g-email" type="email" required placeholder="yourname@gmail.com" class="w-full px-3.5 py-2 rounded-xl bg-cream/50 border border-beige text-xs focus:outline-none focus:border-forest" />
-        <button type="submit" class="w-full btn-primary py-2.5 rounded-full text-xs font-semibold">Confirm Google Sign-In</button>
-      </form>
 
       <div class="relative flex py-0.5 items-center">
         <div class="flex-grow border-t border-beige"></div>
-        <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-charcoal/50">or with email &amp; password</span>
+        <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-charcoal/50">with email &amp; password</span>
         <div class="flex-grow border-t border-beige"></div>
       </div>
 
-      <!-- Inline Auth Error -->
+      <!-- Inline Auth Error & Info -->
       <div id="auth-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
+      <div id="auth-info-box" class="hidden p-3 rounded-xl bg-forest/10 border border-forest/25 text-xs text-forest font-medium"></div>
 
       <!-- LOGIN FORM -->
       <form id="email-login-form" onsubmit="handleEmailLogin(event)" class="space-y-3">
@@ -1027,7 +1026,7 @@
             </button>
           </div>
         </div>
-        <button type="submit" class="w-full btn-primary py-3 rounded-full text-sm font-semibold">Login to Account</button>
+        <button type="submit" id="li-submit-btn" class="w-full btn-primary py-3 rounded-full text-sm font-semibold">Login to Account</button>
       </form>
 
       <!-- SIGN UP FORM -->
@@ -1057,7 +1056,7 @@
           <label for="su-confirm" class="block text-xs font-semibold text-charcoal/80 mb-1">Confirm Password *</label>
           <input id="su-confirm" type="password" required minlength="6" placeholder="Re-enter password" class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest" />
         </div>
-        <button type="submit" class="w-full btn-primary py-3 rounded-full text-sm font-semibold">Create Secure Account</button>
+        <button type="submit" id="su-submit-btn" class="w-full btn-primary py-3 rounded-full text-sm font-semibold">Create Secure Account</button>
       </form>
     </div>
   </div>
@@ -1155,7 +1154,9 @@
             </div>
           </div>
 
-          <button type="submit" class="w-full btn-primary py-3.5 rounded-full text-sm font-semibold">
+          <div id="co-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
+
+          <button type="submit" id="co-submit-btn" class="w-full btn-primary py-3.5 rounded-full text-sm font-semibold">
             Place Order
           </button>
         </form>
@@ -1190,14 +1191,30 @@
 
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
   <script>
-    // Optional Cloud Database Connection (Supabase REST API)
-    // Add your free Supabase Project URL & Anon Key when deploying live to sync across devices.
-    // When left blank, PUNERVA stores encrypted user credentials & records in the browser's IndexedDB database.
+    // Optional Cloud Database Connection (Supabase JS SDK v2)
+    // Enter your Supabase Project URL and Publishable (anon) Key below (never use a service_role or secret key in frontend code):
+    //   supabaseUrl:     'https://YOUR_PROJECT_REF.supabase.co'
+    //   supabaseAnonKey: 'YOUR_SUPABASE_PUBLISHABLE_ANON_KEY'
+    // When left blank, PUNERVA continues using browser localStorage/IndexedDB only.
     const DB_CONFIG = {
-      supabaseUrl: '',
-      supabaseAnonKey: '',
+      supabaseUrl: 'https://wyqfpztphxlouhlzxdlf.supabase.co',
+      supabaseAnonKey: 'sb_publishable_9PNRO4ng4EXq-walLZ3OeQ_TSGYzAAO',
       googleClientId: ''
     };
+
+    // Initialize Supabase v2 client (named supabaseClient to avoid conflicting with window.supabase from the CDN)
+    let supabaseClient = null;
+    if (
+      DB_CONFIG.supabaseUrl &&
+      DB_CONFIG.supabaseAnonKey &&
+      window.supabase &&
+      typeof window.supabase.createClient === 'function'
+    ) {
+      supabaseClient = window.supabase.createClient(
+        DB_CONFIG.supabaseUrl,
+        DB_CONFIG.supabaseAnonKey
+      );
+    }
 
     const STORAGE_KEY = 'punerva_store_v3';
 
@@ -1340,53 +1357,14 @@
             tx.onerror = () => resolve(false);
           });
         } catch (e) {}
-      },
-      async syncToSupabase(table, row) {
-        if (!DB_CONFIG.supabaseUrl || !DB_CONFIG.supabaseAnonKey) return;
-        try {
-          await fetch(`${DB_CONFIG.supabaseUrl}/rest/v1/${table}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': DB_CONFIG.supabaseAnonKey,
-              'Authorization': `Bearer ${DB_CONFIG.supabaseAnonKey}`,
-              'Prefer': 'return=minimal'
-            },
-            body: JSON.stringify(row)
-          });
-        } catch (e) {}
       }
     };
-
-    function generateSaltHex() {
-      const arr = new Uint8Array(16);
-      if (window.crypto && crypto.getRandomValues) {
-        crypto.getRandomValues(arr);
-      } else {
-        for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
-      }
-      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    async function hashPassword(password, salt) {
-      const input = `${salt}:${password}`;
-      if (window.crypto && crypto.subtle) {
-        const buf = new TextEncoder().encode(input);
-        const digest = await crypto.subtle.digest('SHA-256', buf);
-        return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-      }
-      let h = 0;
-      for (let i = 0; i < input.length; i++) {
-        h = ((h << 5) - h) + input.charCodeAt(i);
-        h |= 0;
-      }
-      return h.toString(16);
-    }
 
     let state = loadStateSync();
     let cardQuantities = {};
     let impactTrendChart = null;
     let impactMixChart = null;
+    let authSubscription = null;
 
     function loadStateSync() {
       try {
@@ -1396,6 +1374,10 @@
           return {
             ...DEFAULT_STATE,
             ...parsed,
+            users: [],        // Never load legacy local password hashes
+            orders: [],       // Orders are fetched from Supabase public.orders
+            recyclingRequests: [], // Recycling requests are fetched from Supabase public.recycling_requests
+            currentUser: null, // Active user is always verified from Supabase Auth session
             settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
             rewardConfig: { ...DEFAULT_STATE.rewardConfig, ...(parsed.rewardConfig || {}) },
             impactVerified: { ...DEFAULT_STATE.impactVerified, ...(parsed.impactVerified || {}) }
@@ -1406,7 +1388,14 @@
     }
 
     function saveState() {
-      PunervDB.saveAll(state);
+      const safeState = {
+        ...state,
+        users: [],
+        orders: [],
+        recyclingRequests: [],
+        currentUser: null
+      };
+      PunervDB.saveAll(safeState);
     }
 
     function showToast(message, type = 'success') {
@@ -1451,7 +1440,13 @@
       });
 
       if (target === 'impact') renderImpactDashboard();
-      else if (target === 'account') renderAccountPage();
+      else if (target === 'account') {
+        renderAccountPage();
+        if (state.currentUser) {
+          fetchCustomerOrders();
+          fetchCustomerRecyclingRequests();
+        }
+      }
 
       try {
         if (window.location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
@@ -1482,14 +1477,13 @@
       navigateTo('products');
     }
 
-    // ==================== CUSTOMER AUTH (PASSWORD + GOOGLE + DB) ====================
+    // ==================== CUSTOMER AUTH (SUPABASE AUTH) ====================
     function handleHeaderAuthClick() {
       if (state.currentUser) navigateTo('account');
       else openAuthModal('login');
     }
 
     function openAuthModal(tab = 'login') {
-      document.getElementById('google-quick-form').classList.add('hidden');
       setAuthTab(tab);
       document.getElementById('auth-modal').classList.remove('hidden');
       lucide.createIcons();
@@ -1499,6 +1493,7 @@
       pendingCheckoutAfterAuth = false;
       document.getElementById('auth-modal').classList.add('hidden');
       hideAuthError();
+      hideAuthInfo();
     }
 
     function setAuthTab(tab) {
@@ -1508,9 +1503,11 @@
       document.getElementById('auth-tab-login').className = `py-2 rounded-full text-xs font-semibold transition-colors ${isLogin ? 'bg-forest text-cream' : 'text-charcoal/80'}`;
       document.getElementById('auth-tab-signup').className = `py-2 rounded-full text-xs font-semibold transition-colors ${!isLogin ? 'bg-forest text-cream' : 'text-charcoal/80'}`;
       hideAuthError();
+      hideAuthInfo();
     }
 
     function showAuthError(msg) {
+      hideAuthInfo();
       const box = document.getElementById('auth-error-box');
       box.textContent = msg;
       box.classList.remove('hidden');
@@ -1520,55 +1517,218 @@
       document.getElementById('auth-error-box').classList.add('hidden');
     }
 
+    function showAuthInfo(msg) {
+      hideAuthError();
+      const box = document.getElementById('auth-info-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideAuthInfo() {
+      const box = document.getElementById('auth-info-box');
+      if (box) box.classList.add('hidden');
+    }
+
     function togglePasswordVisibility(inputId) {
       const el = document.getElementById(inputId);
       if (el) el.type = el.type === 'password' ? 'text' : 'password';
     }
 
     function openGoogleSignInFlow() {
-      if (DB_CONFIG.googleClientId && window.google && google.accounts && google.accounts.id) {
-        google.accounts.id.initialize({
-          client_id: DB_CONFIG.googleClientId,
-          callback: (resp) => {
-            try {
-              const payload = JSON.parse(atob(resp.credential.split('.')[1]));
-              completeUserSession({ name: payload.name, email: payload.email, phone: '', provider: 'google' });
-            } catch (e) {
-              showAuthError('Could not verify Google token.');
-            }
-          }
-        });
-        google.accounts.id.prompt();
-        return;
-      }
-      document.getElementById('google-quick-form').classList.toggle('hidden');
+      showAuthError('Google Sign-In is currently unavailable. Please sign in or sign up using your email and password.');
     }
 
-    function completeGoogleSignIn(e) {
-      e.preventDefault();
-      const name = document.getElementById('g-name').value.trim();
-      const email = document.getElementById('g-email').value.trim().toLowerCase();
-      let existing = state.users.find(u => u.email === email);
-      if (!existing) {
-        existing = {
-          email,
-          name,
-          phone: '',
-          passwordHash: '',
-          salt: '',
-          provider: 'google',
-          createdAt: new Date().toISOString()
-        };
-        state.users.push(existing);
-        PunervDB.syncToSupabase('customers', { email, name, provider: 'google', created_at: existing.createdAt });
+    function formatSupabaseAuthError(err, context = 'login') {
+      const msg = (err && err.message ? err.message : '').toLowerCase();
+      if (!navigator.onLine || msg.includes('failed to fetch') || msg.includes('network')) {
+        return 'Network error. Please check your internet connection and try again.';
       }
-      completeUserSession({ name: existing.name, email: existing.email, phone: existing.phone, provider: 'google' });
-      document.getElementById('google-quick-form').reset();
+      if (msg.includes('invalid login credentials')) {
+        return 'Incorrect email or password. Please try again.';
+      }
+      if (msg.includes('email not confirmed')) {
+        return 'Please verify your email address before logging in. Check your inbox for the confirmation link.';
+      }
+      if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('user already')) {
+        return 'An account with this email already exists. Please use Login.';
+      }
+      if (msg.includes('password') && msg.includes('6')) {
+        return 'Password must be at least 6 characters long.';
+      }
+      if (msg.includes('rate limit') || msg.includes('too many requests')) {
+        return 'Too many attempts. Please wait a moment and try again.';
+      }
+      return err && err.message ? err.message : (context === 'signup' ? 'Unable to create account right now.' : 'Unable to sign in right now.');
+    }
+
+    async function loadCustomerProfile(session) {
+      if (!session || !session.user) {
+        state.currentUser = null;
+        updateAuthUI();
+        if (state.activePage === 'account') renderAccountPage();
+        return null;
+      }
+
+      let authUser = session.user;
+      if (supabaseClient && (!authUser.email || !authUser.user_metadata)) {
+        try {
+          const { data: userData } = await supabaseClient.auth.getUser();
+          if (userData && userData.user) authUser = userData.user;
+        } catch (e) {}
+      }
+
+      const meta = authUser.user_metadata || {};
+      const metaName = String(meta.name || meta.full_name || '').trim();
+      const metaPhone = String(meta.phone || '').trim();
+      let profileName = metaName;
+      let profilePhone = metaPhone;
+
+      if (supabaseClient) {
+        try {
+          const { data: profile, error } = await supabaseClient
+            .from('customers')
+            .select('id, name, phone, created_at')
+            .eq('id', authUser.id)
+            .maybeSingle();
+
+          if (!error && profile) {
+            if (profile.name && String(profile.name).trim()) {
+              profileName = String(profile.name).trim();
+            } else if (metaName) {
+              // Backfill name if database trigger only populated id/phone
+              supabaseClient
+                .from('customers')
+                .update({ name: metaName })
+                .eq('id', authUser.id)
+                .then(() => {})
+                .catch(() => {});
+            }
+            if (profile.phone && String(profile.phone).trim()) {
+              profilePhone = String(profile.phone).trim();
+            }
+          }
+        } catch (e) {}
+      }
+
+      const email = String(authUser.email || '').trim().toLowerCase();
+      const userObj = {
+        id: authUser.id,
+        name: profileName || (email ? email.split('@')[0] : 'Customer'),
+        email,
+        phone: profilePhone,
+        provider: (authUser.app_metadata && authUser.app_metadata.provider) || 'email'
+      };
+
+      state.currentUser = userObj;
+      updateAuthUI();
+      prefillFormsFromUser();
+      await Promise.all([fetchCustomerOrders(), fetchCustomerRecyclingRequests()]);
+      if (state.activePage === 'account') renderAccountPage();
+      return userObj;
+    }
+
+    let ordersLoading = false;
+    let ordersError = '';
+
+    async function fetchCustomerOrders() {
+      if (!supabaseClient || !state.currentUser) {
+        state.orders = [];
+        ordersError = '';
+        return [];
+      }
+      ordersLoading = true;
+      ordersError = '';
+      if (state.activePage === 'account') renderAccountPage();
+      try {
+        const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+        if (sessionErr) throw sessionErr;
+        const uid = sessionData && sessionData.session && sessionData.session.user
+          ? sessionData.session.user.id
+          : state.currentUser.id;
+        if (!uid) {
+          state.orders = [];
+          ordersError = 'Please sign in again to load your order history.';
+          return [];
+        }
+        const { data, error } = await supabaseClient
+          .from('orders')
+          .select('id, user_id, customer_name, phone, email, address, pin, items, subtotal, delivery, total, status, created_at')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          ordersError = error.message || 'Unable to load your orders right now.';
+          return [];
+        }
+        state.orders = Array.isArray(data) ? data : [];
+        return state.orders;
+      } catch (err) {
+        ordersError = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while loading orders. Please check your connection and try again.'
+          : ((err && err.message) || 'Unable to load your orders right now.');
+        return [];
+      } finally {
+        ordersLoading = false;
+        if (state.activePage === 'account') renderAccountPage();
+      }
+    }
+
+    let recyclesLoading = false;
+    let recyclesError = '';
+
+    async function fetchCustomerRecyclingRequests() {
+      if (!supabaseClient || !state.currentUser) {
+        state.recyclingRequests = [];
+        recyclesError = '';
+        return [];
+      }
+      recyclesLoading = true;
+      recyclesError = '';
+      if (state.activePage === 'account') renderAccountPage();
+      try {
+        const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+        if (sessionErr) throw sessionErr;
+        const uid = sessionData && sessionData.session && sessionData.session.user
+          ? sessionData.session.user.id
+          : state.currentUser.id;
+        if (!uid) {
+          state.recyclingRequests = [];
+          recyclesError = 'Please sign in again to load your recycling history.';
+          return [];
+        }
+        const { data, error } = await supabaseClient
+          .from('recycling_requests')
+          .select('id, user_id, name, phone, location, qty_grams, collection_point, status, reward_eligible, created_at')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          recyclesError = error.message || 'Unable to load your recycling requests right now.';
+          return [];
+        }
+        state.recyclingRequests = Array.isArray(data) ? data : [];
+        return state.recyclingRequests;
+      } catch (err) {
+        recyclesError = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while loading recycling requests. Please check your connection and try again.'
+          : ((err && err.message) || 'Unable to load your recycling requests right now.');
+        return [];
+      } finally {
+        recyclesLoading = false;
+        if (state.activePage === 'account') renderAccountPage();
+      }
     }
 
     async function handleEmailSignup(e) {
       e.preventDefault();
       hideAuthError();
+      hideAuthInfo();
+
+      if (!supabaseClient) {
+        showAuthError('Authentication service is not configured. Please try again later.');
+        return;
+      }
+
       const name = document.getElementById('su-name').value.trim();
       const email = document.getElementById('su-email').value.trim().toLowerCase();
       const phone = document.getElementById('su-phone').value.trim();
@@ -1579,68 +1739,108 @@
         showAuthError('Passwords do not match. Please check and try again.');
         return;
       }
-      if (state.users.some(u => u.email === email)) {
-        showAuthError('An account with this email already exists. Please use Login.');
-        return;
+
+      const btn = document.getElementById('su-submit-btn');
+      const prevText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Creating Account...';
       }
 
-      const salt = generateSaltHex();
-      const passwordHash = await hashPassword(password, salt);
-      const newUser = {
-        email,
-        name,
-        phone,
-        salt,
-        passwordHash,
-        provider: 'email',
-        createdAt: new Date().toISOString()
-      };
+      try {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { name, phone },
+            emailRedirectTo: window.location.origin + window.location.pathname
+          }
+        });
 
-      state.users.push(newUser);
-      PunervDB.syncToSupabase('customers', {
-        email,
-        name,
-        phone,
-        password_hash: `${salt}:${passwordHash}`,
-        provider: 'email',
-        created_at: newUser.createdAt
-      });
+        if (error) {
+          showAuthError(formatSupabaseAuthError(error, 'signup'));
+          return;
+        }
 
-      document.getElementById('email-signup-form').reset();
-      completeUserSession({ name, email, phone, provider: 'email' });
+        // Supabase returns an empty identities array if the email is already registered (anti-enumeration)
+        if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          showAuthError('An account with this email already exists. Please use Login.');
+          return;
+        }
+
+        document.getElementById('email-signup-form').reset();
+
+        if (!data || !data.session) {
+          showAuthInfo('Account created! Please check your email and click the verification link before logging in.');
+          showToast('Verification email sent. Please check your inbox.');
+          return;
+        }
+
+        const userObj = await loadCustomerProfile(data.session);
+        if (userObj) completeUserSession(userObj);
+      } catch (err) {
+        showAuthError(formatSupabaseAuthError(err, 'signup'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
     }
 
     async function handleEmailLogin(e) {
       e.preventDefault();
       hideAuthError();
+      hideAuthInfo();
+
+      if (!supabaseClient) {
+        showAuthError('Authentication service is not configured. Please try again later.');
+        return;
+      }
+
       const email = document.getElementById('li-email').value.trim().toLowerCase();
       const password = document.getElementById('li-password').value;
 
-      const user = state.users.find(u => u.email === email);
-      if (!user) {
-        showAuthError('No account found with this email. Please Sign Up first.');
-        return;
-      }
-      if (user.provider === 'google' && !user.passwordHash) {
-        showAuthError('This email was registered with Google. Please click "Continue with Google".');
-        return;
+      const btn = document.getElementById('li-submit-btn');
+      const prevText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Logging in...';
       }
 
-      const computedHash = await hashPassword(password, user.salt);
-      if (computedHash !== user.passwordHash) {
-        showAuthError('Incorrect password. Please try again.');
-        return;
-      }
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
 
-      document.getElementById('email-login-form').reset();
-      completeUserSession({ name: user.name, email: user.email, phone: user.phone, provider: user.provider });
+        if (error) {
+          showAuthError(formatSupabaseAuthError(error, 'login'));
+          return;
+        }
+
+        if (!data || !data.session) {
+          showAuthError('Your session could not be started. Please verify your email and try again.');
+          return;
+        }
+
+        document.getElementById('email-login-form').reset();
+        const userObj = await loadCustomerProfile(data.session);
+        if (userObj) completeUserSession(userObj);
+      } catch (err) {
+        showAuthError(formatSupabaseAuthError(err, 'login'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
     }
 
     let pendingCheckoutAfterAuth = false;
 
     function completeUserSession(user) {
       state.currentUser = user;
-      saveState();
       updateAuthUI();
       closeAuthModal();
       prefillFormsFromUser();
@@ -1652,8 +1852,17 @@
       }
     }
 
-    function signOutCustomer() {
+    async function signOutCustomer() {
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (e) {}
+      }
       state.currentUser = null;
+      state.orders = [];
+      state.recyclingRequests = [];
+      ordersError = '';
+      recyclesError = '';
       saveState();
       updateAuthUI();
       showToast('Signed out safely.');
@@ -1664,7 +1873,8 @@
       const label = document.getElementById('header-auth-label');
       const mobileBtn = document.getElementById('mobile-auth-btn');
       if (state.currentUser) {
-        const first = state.currentUser.name.split(' ')[0];
+        const displayName = (state.currentUser.name || state.currentUser.email || 'Account').trim();
+        const first = displayName.split(/\s+/)[0] || 'Account';
         label.textContent = first;
         mobileBtn.textContent = `Account (${first})`;
       } else {
@@ -1695,19 +1905,22 @@
       }
 
       const u = state.currentUser;
-      const myOrders = state.orders.filter(o => (o.userEmail && o.userEmail.toLowerCase() === u.email.toLowerCase()) || (o.email && o.email.toLowerCase() === u.email.toLowerCase()));
-      const myRecycles = state.recyclingRequests.filter(r => (r.userEmail && r.userEmail.toLowerCase() === u.email.toLowerCase()) || r.name === u.name);
+      const safeName = (u.name || (u.email ? u.email.split('@')[0] : 'Customer')).trim();
+      const safeEmail = (u.email || '').trim().toLowerCase();
+      const safePhone = (u.phone || '').trim();
+      const myOrders = Array.isArray(state.orders) ? state.orders : [];
+      const myRecycles = Array.isArray(state.recyclingRequests) ? state.recyclingRequests : [];
 
       container.innerHTML = `
         <div class="bg-white rounded-3xl border border-beige p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div class="flex items-center gap-4">
             <div class="w-14 h-14 rounded-full bg-forest text-gold font-serif text-2xl font-bold flex items-center justify-center">
-              ${escapeHtml(u.name.charAt(0).toUpperCase())}
+              ${escapeHtml((safeName || safeEmail || 'P').charAt(0).toUpperCase())}
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-gold font-semibold">${u.provider === 'google' ? 'Google Verified Member' : 'Password Protected Account'}</span>
-              <h1 class="font-serif text-3xl font-semibold text-forest">${escapeHtml(u.name)}</h1>
-              <p class="text-xs text-charcoal/70">${escapeHtml(u.email)} ${u.phone ? '• ' + escapeHtml(u.phone) : ''}</p>
+              <span class="text-[11px] uppercase tracking-wider text-gold font-semibold">${u.provider === 'google' ? 'Google Verified Member' : 'Verified Member Account'}</span>
+              <h1 class="font-serif text-3xl font-semibold text-forest">${escapeHtml(safeName)}</h1>
+              <p class="text-xs text-charcoal/70">${escapeHtml(safeEmail)}${safePhone ? ' • ' + escapeHtml(safePhone) : ''}</p>
             </div>
           </div>
           <button type="button" onclick="signOutCustomer()" class="px-5 py-2 rounded-full border border-beige text-xs font-semibold hover:bg-beige/30 self-start sm:self-auto">Sign Out</button>
@@ -1715,25 +1928,42 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-3xl border border-beige p-6 space-y-4">
-            <h2 class="font-serif text-2xl font-semibold text-forest">My Orders (${myOrders.length})</h2>
-            ${myOrders.length === 0 ? '<p class="text-xs text-charcoal/70">No orders yet. Visit Our Products to place your first order.</p>' : myOrders.map(o => `
+            <h2 class="font-serif text-2xl font-semibold text-forest">My Orders (${ordersError ? '—' : myOrders.length})</h2>
+            ${ordersLoading && myOrders.length === 0 ? '<p class="text-xs text-charcoal/70">Loading your orders...</p>' : ordersError ? `
+              <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-2.5">
+                <p class="font-medium">${escapeHtml(ordersError)}</p>
+                <button type="button" onclick="fetchCustomerOrders()" class="px-4 py-1.5 rounded-full bg-red-800 text-white text-[11px] font-semibold hover:bg-red-900 transition-colors">Retry</button>
+              </div>` : myOrders.length === 0 ? '<p class="text-xs text-charcoal/70">No orders yet. Visit Our Products to place your first order.</p>' : myOrders.map(o => {
+              const dateLabel = o.created_at
+                ? new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                : (o.createdAt || '');
+              const itemsList = Array.isArray(o.items) ? o.items : [];
+              return `
               <div class="p-4 rounded-2xl bg-cream/60 border border-beige/80 text-xs space-y-1">
-                <div class="flex justify-between font-bold text-forest"><span>${escapeHtml(o.id)}</span><span>₹${o.total}</span></div>
-                <p>Status: <strong>${escapeHtml(o.status)}</strong> • ${escapeHtml(o.createdAt)}</p>
-                <p class="text-charcoal/70">${o.items.map(i => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</p>
-              </div>
-            `).join('')}
+                <div class="flex justify-between gap-2 font-bold text-forest"><span class="break-all">${escapeHtml(o.id)}</span><span class="shrink-0">₹${Number(o.total || 0).toLocaleString('en-IN')}</span></div>
+                <p>Status: <strong>${escapeHtml(o.status || 'Pending')}</strong>${dateLabel ? ' • ' + escapeHtml(dateLabel) : ''}</p>
+                <p class="text-charcoal/70">${itemsList.map(i => `${escapeHtml(i.name || i.product_name || i.productId || 'Item')} × ${Number(i.qty || 1)}`).join(', ')}</p>
+              </div>`;
+            }).join('')}
           </div>
 
           <div class="bg-white rounded-3xl border border-beige p-6 space-y-4">
-            <h2 class="font-serif text-2xl font-semibold text-forest">My Recycle &amp; Earn (${myRecycles.length})</h2>
-            ${myRecycles.length === 0 ? '<p class="text-xs text-charcoal/70">No recycling requests yet. Visit Recycle &amp; Earn to register a flower return.</p>' : myRecycles.map(r => `
+            <h2 class="font-serif text-2xl font-semibold text-forest">My Recycle &amp; Earn (${recyclesError ? '—' : myRecycles.length})</h2>
+            ${recyclesLoading && myRecycles.length === 0 ? '<p class="text-xs text-charcoal/70">Loading your recycling requests...</p>' : recyclesError ? `
+              <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-2.5">
+                <p class="font-medium">${escapeHtml(recyclesError)}</p>
+                <button type="button" onclick="fetchCustomerRecyclingRequests()" class="px-4 py-1.5 rounded-full bg-red-800 text-white text-[11px] font-semibold hover:bg-red-900 transition-colors">Retry</button>
+              </div>` : myRecycles.length === 0 ? '<p class="text-xs text-charcoal/70">No recycling requests yet. Visit Recycle &amp; Earn to register a flower return.</p>' : myRecycles.map(r => {
+              const recDate = r.created_at
+                ? new Date(r.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                : '';
+              return `
               <div class="p-4 rounded-2xl bg-cream/60 border border-beige/80 text-xs space-y-1">
-                <div class="flex justify-between font-bold text-forest"><span>${escapeHtml(r.id)}</span><span>${r.qtyGrams}g</span></div>
-                <p>Status: <strong>${escapeHtml(r.status)}</strong></p>
-                <p class="text-charcoal/70">${escapeHtml(r.collectionPoint)}</p>
-              </div>
-            `).join('')}
+                <div class="flex justify-between gap-2 font-bold text-forest"><span class="break-all">${escapeHtml(r.id)}</span><span class="shrink-0">${Number(r.qty_grams || 0)}g</span></div>
+                <p>Status: <strong>${escapeHtml(r.status || 'Pending Verification')}</strong>${recDate ? ' • ' + escapeHtml(recDate) : ''}</p>
+                <p class="text-charcoal/70">${escapeHtml(r.collection_point || '')}</p>
+              </div>`;
+            }).join('')}
           </div>
         </div>
       `;
@@ -1986,6 +2216,21 @@
       document.getElementById('cart-drawer').classList.add('hidden');
     }
 
+    let isPlacingOrder = false;
+
+    function showCheckoutError(msg) {
+      const box = document.getElementById('co-error-box');
+      if (box) {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function hideCheckoutError() {
+      const box = document.getElementById('co-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
     function openCheckoutModal() {
       const { items, total } = computeCartTotals();
       if (items.length === 0) return;
@@ -1997,6 +2242,7 @@
         showAuthError('Login or Sign Up is required before checkout so your order is saved to your Order History.');
         return;
       }
+      hideCheckoutError();
       document.getElementById('co-name').value = state.currentUser.name || '';
       document.getElementById('co-email').value = state.currentUser.email || '';
       document.getElementById('co-phone').value = state.currentUser.phone || '';
@@ -2008,10 +2254,14 @@
 
     function closeCheckoutModal() {
       document.getElementById('checkout-modal').classList.add('hidden');
+      hideCheckoutError();
     }
 
-    function handleCheckoutSubmit(e) {
+    async function handleCheckoutSubmit(e) {
       e.preventDefault();
+      if (isPlacingOrder) return;
+      hideCheckoutError();
+
       if (!state.currentUser) {
         pendingCheckoutAfterAuth = true;
         closeCheckoutModal();
@@ -2020,37 +2270,86 @@
         showAuthError('Login or Sign Up is required before checkout so your order is saved to your Order History.');
         return;
       }
-      const { items, subtotal, delivery, total } = computeCartTotals();
-      if (items.length === 0) return;
 
-      const orderId = `PUN-ORD-${Date.now().toString().slice(-6)}`;
-      const order = {
-        id: orderId,
-        userEmail: state.currentUser.email.toLowerCase(),
-        customerName: document.getElementById('co-name').value.trim(),
-        phone: document.getElementById('co-phone').value.trim(),
-        email: document.getElementById('co-email').value.trim().toLowerCase(),
-        address: document.getElementById('co-address').value.trim(),
-        pin: document.getElementById('co-pin').value.trim(),
-        items: items.map(i => ({ name: i.product.name, qty: i.qty, price: i.product.price })),
-        subtotal,
-        delivery,
-        total,
-        status: 'Pending',
-        createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-      };
+      if (!supabaseClient) {
+        showCheckoutError('Order service is unavailable right now. Please try again later.');
+        showToast('Order service is unavailable.', 'error');
+        return;
+      }
 
-      state.orders.unshift(order);
-      state.cart = [];
-      saveState();
-      PunervDB.syncToSupabase('orders', order);
-      updateCartUI();
+      const p_items = state.cart
+        .filter(ci => ci && ci.productId && Number(ci.qty) > 0)
+        .map(ci => ({ productId: ci.productId, qty: Number(ci.qty) }));
+      if (p_items.length === 0) return;
 
-      document.getElementById('checkout-form').reset();
-      document.getElementById('co-order-id-text').textContent = `Order Reference: ${orderId}`;
-      document.getElementById('checkout-form-view').classList.add('hidden');
-      document.getElementById('checkout-success-view').classList.remove('hidden');
-      showToast(`Order ${orderId} placed.`);
+      const submitBtn = document.getElementById('co-submit-btn');
+      const prevBtnText = submitBtn ? submitBtn.textContent : '';
+      isPlacingOrder = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        submitBtn.textContent = 'Placing Order...';
+      }
+
+      try {
+        const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+        if (sessionErr || !sessionData || !sessionData.session) {
+          pendingCheckoutAfterAuth = true;
+          closeCheckoutModal();
+          showToast('Your session expired. Please log in again to place your order.', 'error');
+          openAuthModal('login');
+          showAuthError('Please log in to complete your order.');
+          return;
+        }
+
+        const rpcPayload = {
+          p_customer_name: document.getElementById('co-name').value.trim(),
+          p_phone: document.getElementById('co-phone').value.trim(),
+          p_address: document.getElementById('co-address').value.trim(),
+          p_pin: document.getElementById('co-pin').value.trim(),
+          p_items
+        };
+
+        const { data, error } = await supabaseClient.rpc('place_order', rpcPayload);
+        if (error) {
+          const errMsg = error.message || 'Could not place your order. Please try again.';
+          showCheckoutError(errMsg);
+          showToast(errMsg, 'error');
+          return;
+        }
+
+        const returnedRow = Array.isArray(data) ? data[0] : data;
+        const orderUuid = typeof returnedRow === 'string'
+          ? returnedRow
+          : (returnedRow && (returnedRow.id || returnedRow.order_id)) || '';
+
+        state.cart = [];
+        saveState();
+        updateCartUI();
+
+        document.getElementById('checkout-form').reset();
+        document.getElementById('co-order-id-text').textContent = orderUuid
+          ? `Order ID: ${orderUuid}`
+          : 'Order Confirmed';
+        document.getElementById('checkout-form-view').classList.add('hidden');
+        document.getElementById('checkout-success-view').classList.remove('hidden');
+        showToast(orderUuid ? `Order ${orderUuid} placed!` : 'Order placed successfully!');
+
+        await fetchCustomerOrders();
+      } catch (err) {
+        const msg = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while placing order. Your cart has been preserved.'
+          : ((err && err.message) || 'Could not place your order. Please try again.');
+        showCheckoutError(msg);
+        showToast(msg, 'error');
+      } finally {
+        isPlacingOrder = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+          submitBtn.textContent = prevBtnText;
+        }
+      }
     }
 
     // ==================== RECYCLE & EARN ====================
@@ -2079,35 +2378,104 @@
       lucide.createIcons();
     }
 
-    function handleRecycleSubmit(e) {
+    let isSubmittingRecycle = false;
+
+    function showRecycleError(msg) {
+      const box = document.getElementById('rec-error-box');
+      if (box) {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function hideRecycleError() {
+      const box = document.getElementById('rec-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function handleRecycleSubmit(e) {
       e.preventDefault();
-      const qtyGrams = Number(document.getElementById('rec-qty').value);
-      const reqId = `PUN-REC-${Date.now().toString().slice(-5)}`;
-      const eligible = qtyGrams >= state.rewardConfig.requiredGrams;
+      if (isSubmittingRecycle) return;
+      hideRecycleError();
+      document.getElementById('recycle-confirmation').classList.add('hidden');
 
-      const record = {
-        id: reqId,
-        userEmail: state.currentUser ? state.currentUser.email : '',
-        name: document.getElementById('rec-name').value.trim(),
-        phone: document.getElementById('rec-phone').value.trim(),
-        location: document.getElementById('rec-location').value.trim(),
-        qtyGrams,
-        collectionPoint: document.getElementById('rec-point').value,
-        status: 'Pending Verification',
-        rewardEligible: eligible,
-        createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-      };
+      if (!supabaseClient) {
+        showRecycleError('Recycling service is unavailable right now. Please try again later.');
+        showToast('Recycling service is unavailable.', 'error');
+        return;
+      }
 
-      state.recyclingRequests.unshift(record);
-      saveState();
-      PunervDB.syncToSupabase('recycling_requests', record);
+      const qty_grams = Number(document.getElementById('rec-qty').value);
+      const name = document.getElementById('rec-name').value.trim();
+      const phone = document.getElementById('rec-phone').value.trim();
+      const location = document.getElementById('rec-location').value.trim();
+      const collection_point = document.getElementById('rec-point').value;
 
-      document.getElementById('recycle-form').reset();
-      const box = document.getElementById('recycle-confirmation');
-      const msg = document.getElementById('recycle-conf-msg');
-      msg.textContent = `Reference ID: ${reqId}. Please bring approx. ${qtyGrams}g of clean flowers to ${record.collectionPoint} for weighing & verification (${eligible ? 'Eligible for reward upon approval' : `Minimum ${state.rewardConfig.requiredGrams}g required for reward`}).`;
-      box.classList.remove('hidden');
-      showToast(`Recycling request ${reqId} saved.`);
+      const submitBtn = document.getElementById('rec-submit-btn');
+      const prevHtml = submitBtn ? submitBtn.innerHTML : '';
+      isSubmittingRecycle = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        submitBtn.textContent = 'Submitting Request...';
+      }
+
+      try {
+        let user_id = null;
+        try {
+          const { data: sessionData } = await supabaseClient.auth.getSession();
+          if (sessionData && sessionData.session && sessionData.session.user) {
+            user_id = sessionData.session.user.id;
+          }
+        } catch (err) {}
+
+        const insertPayload = {
+          name,
+          phone,
+          location,
+          qty_grams,
+          collection_point,
+          user_id
+        };
+
+        const { error } = await supabaseClient
+          .from('recycling_requests')
+          .insert(insertPayload);
+
+        if (error) {
+          const errMsg = error.message || 'Could not submit your recycling request. Please try again.';
+          showRecycleError(errMsg);
+          showToast(errMsg, 'error');
+          return;
+        }
+
+        document.getElementById('recycle-form').reset();
+        prefillFormsFromUser();
+
+        if (user_id) {
+          await fetchCustomerRecyclingRequests();
+        }
+
+        const box = document.getElementById('recycle-confirmation');
+        const msg = document.getElementById('recycle-conf-msg');
+        msg.textContent = `Status: Pending Verification. Please bring approx. ${qty_grams}g of clean flowers to ${collection_point} for physical weighing & verification at the shop. Rewards are subject to verification and availability.`;
+        box.classList.remove('hidden');
+        showToast('Recycling request submitted (Pending Verification).');
+      } catch (err) {
+        const msg = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while submitting request. Your form details have been preserved.'
+          : ((err && err.message) || 'Could not submit your recycling request. Please try again.');
+        showRecycleError(msg);
+        showToast(msg, 'error');
+      } finally {
+        isSubmittingRecycle = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+          submitBtn.innerHTML = prevHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
     }
 
     // ==================== OUR IMPACT DASHBOARD ====================
@@ -2241,35 +2609,154 @@
       icon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
     }
 
-    function handleContactSubmit(e) {
-      e.preventDefault();
-      const msg = {
-        id: `MSG-${Date.now().toString().slice(-5)}`,
-        name: document.getElementById('c-name').value.trim(),
-        email: document.getElementById('c-email').value.trim(),
-        phone: document.getElementById('c-phone').value.trim(),
-        subject: document.getElementById('c-subject').value.trim(),
-        message: document.getElementById('c-message').value.trim(),
-        createdAt: new Date().toLocaleDateString('en-IN')
-      };
-      state.contactMessages.unshift(msg);
-      saveState();
-      PunervDB.syncToSupabase('contact_messages', msg);
-      document.getElementById('contact-form').reset();
-      document.getElementById('contact-confirmation').classList.remove('hidden');
-      showToast('Message sent! Thank you for reaching out.');
+    let isSubmittingContact = false;
+
+    function showContactError(msg) {
+      const box = document.getElementById('c-error-box');
+      if (box) {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
     }
 
-    function handleNewsletterSubmit(e) {
+    function hideContactError() {
+      const box = document.getElementById('c-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function handleContactSubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('newsletter-email').value.trim().toLowerCase();
-      if (!state.newsletterEmails.includes(email)) {
-        state.newsletterEmails.push(email);
-        saveState();
-        PunervDB.syncToSupabase('newsletter', { email });
+      if (isSubmittingContact) return;
+      hideContactError();
+      document.getElementById('contact-confirmation').classList.add('hidden');
+
+      if (!supabaseClient) {
+        showContactError('Contact service is unavailable right now. Please try again later.');
+        showToast('Contact service is unavailable.', 'error');
+        return;
       }
-      document.getElementById('newsletter-form').reset();
-      showToast('Subscribed to PUNERVA updates!');
+
+      const insertPayload = {
+        name: document.getElementById('c-name').value.trim(),
+        email: document.getElementById('c-email').value.trim().toLowerCase(),
+        phone: document.getElementById('c-phone').value.trim(),
+        subject: document.getElementById('c-subject').value.trim(),
+        message: document.getElementById('c-message').value.trim()
+      };
+
+      const submitBtn = document.getElementById('c-submit-btn');
+      const prevHtml = submitBtn ? submitBtn.innerHTML : '';
+      isSubmittingContact = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        submitBtn.textContent = 'Sending...';
+      }
+
+      try {
+        const { error } = await supabaseClient
+          .from('contact_messages')
+          .insert(insertPayload);
+
+        if (error) {
+          const errMsg = error.message || 'Could not send your message. Please try again.';
+          showContactError(errMsg);
+          showToast(errMsg, 'error');
+          return;
+        }
+
+        document.getElementById('contact-form').reset();
+        document.getElementById('contact-confirmation').classList.remove('hidden');
+        showToast('Message sent! Thank you for reaching out.');
+      } catch (err) {
+        const msg = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while sending message. Your form details have been preserved.'
+          : ((err && err.message) || 'Could not send your message. Please try again.');
+        showContactError(msg);
+        showToast(msg, 'error');
+      } finally {
+        isSubmittingContact = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+          submitBtn.innerHTML = prevHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    let isSubmittingNewsletter = false;
+
+    function showNewsletterFeedback(msg, type = 'success') {
+      const el = document.getElementById('newsletter-feedback');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-medium ${type === 'error' ? 'text-red-200' : 'text-gold'}`;
+      el.classList.remove('hidden');
+    }
+
+    async function handleNewsletterSubmit(e) {
+      e.preventDefault();
+      if (isSubmittingNewsletter) return;
+
+      const feedbackEl = document.getElementById('newsletter-feedback');
+      if (feedbackEl) feedbackEl.classList.add('hidden');
+
+      if (!supabaseClient) {
+        const msg = 'Newsletter service is unavailable right now. Please try again later.';
+        showNewsletterFeedback(msg, 'error');
+        showToast(msg, 'error');
+        return;
+      }
+
+      const email = document.getElementById('newsletter-email').value.trim().toLowerCase();
+      if (!email) return;
+
+      const submitBtn = document.getElementById('newsletter-submit-btn');
+      const prevText = submitBtn ? submitBtn.textContent : '';
+      isSubmittingNewsletter = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        submitBtn.textContent = 'Subscribing...';
+      }
+
+      try {
+        const { error } = await supabaseClient
+          .from('newsletter')
+          .insert({ email });
+
+        if (error) {
+          const errText = (error.message || '').toLowerCase();
+          const isDuplicate = error.code === '23505' || error.status === 409 || errText.includes('duplicate') || errText.includes('unique');
+          if (isDuplicate) {
+            showNewsletterFeedback("You're already subscribed.", 'success');
+            showToast("You're already subscribed.");
+            return;
+          }
+          const errMsg = error.message || 'Could not subscribe right now. Please try again.';
+          showNewsletterFeedback(errMsg, 'error');
+          showToast(errMsg, 'error');
+          return;
+        }
+
+        document.getElementById('newsletter-form').reset();
+        showNewsletterFeedback('Subscribed to PUNERVA updates!', 'success');
+        showToast('Subscribed to PUNERVA updates!');
+      } catch (err) {
+        const msg = (!navigator.onLine || (err && err.message && err.message.toLowerCase().includes('fetch')))
+          ? 'Network error while subscribing. Please try again.'
+          : ((err && err.message) || 'Could not subscribe right now. Please try again.');
+        showNewsletterFeedback(msg, 'error');
+        showToast(msg, 'error');
+      } finally {
+        isSubmittingNewsletter = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+          submitBtn.textContent = prevText;
+        }
+      }
     }
 
     function applyBrandSettings() {
@@ -2320,10 +2807,50 @@
         state = {
           ...DEFAULT_STATE,
           ...dbData,
+          users: [],
+          orders: [],
+          recyclingRequests: [],
+          currentUser: null,
           settings: { ...DEFAULT_STATE.settings, ...(dbData.settings || {}) },
           rewardConfig: { ...DEFAULT_STATE.rewardConfig, ...(dbData.rewardConfig || {}) },
           impactVerified: { ...DEFAULT_STATE.impactVerified, ...(dbData.impactVerified || {}) }
         };
+      }
+
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          if (!error && data && data.session) {
+            await loadCustomerProfile(data.session);
+          } else {
+            state.currentUser = null;
+          }
+        } catch (e) {
+          state.currentUser = null;
+        }
+
+        if (!authSubscription) {
+          const { data: subData } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
+            if (event === 'SIGNED_OUT' || !session) {
+              const wasLoggedIn = Boolean(state.currentUser);
+              state.currentUser = null;
+              state.orders = [];
+              state.recyclingRequests = [];
+              ordersError = '';
+              recyclesError = '';
+              updateAuthUI();
+              if (state.activePage === 'account') renderAccountPage();
+              if (wasLoggedIn && event === 'TOKEN_REFRESHED') {
+                showToast('Your session expired. Please log in again.', 'error');
+              }
+              return;
+            }
+            if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+              await loadCustomerProfile(session);
+            }
+          });
+          authSubscription = subData && subData.subscription ? subData.subscription : null;
+        }
       }
 
       renderCategories();
