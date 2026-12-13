@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PUNERVA — Operations & Admin Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        ivory: '#FAF8F3',
+                        cream: '#F3EFE6',
+                        forest: {
+                            950: '#0D2116',
+                            900: '#163324',
+                            800: '#1E4632',
+                            700: '#2A5C43'
+                        },
+                        sage: {
+                            100: '#EBF2EE',
+                            200: '#C7D7CE',
+                            500: '#648573',
+                            700: '#3D5C4B'
+                        },
+                        gold: {
+                            400: '#D4B062',
+                            500: '#C59B43',
+                            600: '#A47D2C'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Lucide Icons, Chart.js, Supabase JS v2, jsPDF -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            background-color: #FAF8F3;
+            color: #163324;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .sidebar-link.active {
+            background-color: rgba(197, 155, 67, 0.16);
+            color: #FAF8F3;
+            border-left: 3px solid #C59B43;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #F3EFE6; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #C7D7CE; border-radius: 3px; }
+        .fade-in { animation: fadeIn 0.2s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes loginPanelEnter {
+            from { opacity: 0; transform: translateY(14px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes auraDrift {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(18px, -14px, 0) scale(1.05); }
+        }
+        @keyframes leafFloatSlow {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+            50% { transform: translate3d(-8px, -10px, 0) rotate(3deg); }
+        }
+        @keyframes leafFallContinuous {
+            0% {
+                transform: translate3d(0, -12vh, 0) rotate(0deg);
+                opacity: 0;
+            }
+            12% {
+                opacity: 0.72;
+            }
+            50% {
+                transform: translate3d(24px, 48vh, 0) rotate(145deg);
+                opacity: 0.72;
+            }
+            88% {
+                opacity: 0.65;
+            }
+            100% {
+                transform: translate3d(-14px, 108vh, 0) rotate(310deg);
+                opacity: 0;
+            }
+        }
+        .login-scene {
+            background:
+                radial-gradient(circle at 15% 18%, rgba(197, 155, 67, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 82%, rgba(100, 133, 115, 0.22) 0%, transparent 48%),
+                linear-gradient(135deg, #0D2116 0%, #163324 52%, #1E4632 100%);
+        }
+        .login-aura-primary {
+            animation: auraDrift 14s ease-in-out infinite;
+        }
+        .login-aura-secondary {
+            animation: auraDrift 18s ease-in-out infinite reverse;
+        }
+        .login-leaf-drift {
+            animation: leafFloatSlow 11s ease-in-out infinite;
+        }
+        .falling-leaf {
+            position: absolute;
+            top: -12vh;
+            animation-name: leafFallContinuous;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            will-change: transform, opacity;
+        }
+        .login-card-enter {
+            animation: loginPanelEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .login-input {
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .login-input:focus {
+            box-shadow: 0 0 0 3px rgba(30, 70, 50, 0.12);
+        }
+        .login-submit-btn {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .login-submit-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px -6px rgba(13, 33, 22, 0.45);
+        }
+        .login-submit-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .login-aura-primary,
+            .login-aura-secondary,
+            .login-leaf-drift,
+            .falling-leaf,
+            .login-card-enter {
+                animation: none !important;
+                transform: none !important;
+            }
+            .login-input,
+            .login-submit-btn,
+            .fade-in {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            body.punerva-printing-labels > *:not(#punerva-print-sheet) { display: none !important; }
+            #punerva-print-sheet { display: block !important; width: 100%; }
+            .a4-label-page {
+                width: 100%;
+                min-height: 276mm;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(2, 134mm);
+                gap: 4mm;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-label-page:last-child { page-break-after: auto; break-after: auto; }
+            .a4-label-slot {
+                height: 134mm;
+                box-sizing: border-box;
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-forest-800 selection:text-ivory">
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. ADMIN LOGIN GATE                                                   -->
+    <!-- ===================================================================== -->
+    <div id="admin-login-view" class="login-scene relative min-h-screen flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+        <!-- Subtle Nature & Sustainable Ambient Graphics -->
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="login-aura-primary absolute -top-24 -left-20 w-80 h-80 rounded-full bg-gold-500/10 blur-3xl"></div>
+            <div class="login-aura-secondary absolute -bottom-28 -right-20 w-96 h-96 rounded-full bg-sage-500/15 blur-3xl"></div>
+
+            <!-- Minimalist Botanical Leaf Silhouette (Top Right) -->
+            <svg class="login-leaf-drift hidden sm:block absolute top-10 right-12 w-36 h-36 text-gold-400/15" viewBox="0 0 120 120" fill="none">
+                <path d="M98 18C58 20 26 48 22 94C58 92 92 64 98 18Z" stroke="currentColor" stroke-width="1.5" fill="currentColor" fill-opacity="0.14"/>
+                <path d="M22 94C46 70 70 46 98 18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M52 64L42 46M66 50L56 33M64 66L82 72" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+
+            <!-- Minimalist Botanical Leaf Silhouette (Bottom Left) -->
+            <svg class="login-leaf-drift hidden sm:block absolute bottom-10 left-12 w-40 h-40 text-sage-200/15" style="animation-delay: -5s;" viewBox="0 0 120 120" fill="none">
+                <path d="M24 98C28 56 54 28 96 24C92 64 64 92 24 98Z" stroke="currentColor" stroke-width="1.5" fill="currentColor" fill-opacity="0.12"/>
+                <path d="M24 98C48 74 72 48 96 24" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M48 74L36 58M64 56L52 42M62 72L78 78" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+
+            <!-- Continuous Falling Leaves Layer -->
+            <svg class="falling-leaf left-[8%] w-6 h-6 text-gold-400/55" style="animation-duration: 11s; animation-delay: 0s;" viewBox="0 0 32 32" fill="none">
+                <path d="M26 5C14 6 6 14 5 26C16 25 25 17 26 5Z" fill="currentColor"/>
+                <path d="M5 26L26 5" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
+            </svg>
+            <svg class="falling-leaf left-[22%] w-5 h-5 text-sage-200/50" style="animation-duration: 13.5s; animation-delay: -3.2s;" viewBox="0 0 32 32" fill="none">
+                <path d="M8 26C9 15 16 8 27 7C26 18 19 25 8 26Z" fill="currentColor"/>
+                <path d="M8 26L27 7" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            </svg>
+            <svg class="falling-leaf left-[38%] w-7 h-7 text-gold-400/45" style="animation-duration: 12s; animation-delay: -6.5s;" viewBox="0 0 32 32" fill="none">
+                <path d="M26 6C15 7 7 15 6 26C17 25 25 17 26 6Z" fill="currentColor"/>
+                <path d="M6 26L26 6" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.5"/>
+            </svg>
+            <svg class="falling-leaf left-[56%] w-5 h-5 text-sage-200/55" style="animation-duration: 14.5s; animation-delay: -2.1s;" viewBox="0 0 32 32" fill="none">
+                <path d="M7 25C8 14 15 7 26 6C25 17 18 24 7 25Z" fill="currentColor"/>
+                <path d="M7 25L26 6" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            </svg>
+            <svg class="falling-leaf left-[74%] w-6 h-6 text-gold-400/50" style="animation-duration: 12.8s; animation-delay: -8.4s;" viewBox="0 0 32 32" fill="none">
+                <path d="M25 6C14 7 6 15 5 26C16 25 24 17 25 6Z" fill="currentColor"/>
+                <path d="M5 26L25 6" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            </svg>
+            <svg class="falling-leaf left-[88%] w-5 h-5 text-sage-200/45" style="animation-duration: 15s; animation-delay: -5.7s;" viewBox="0 0 32 32" fill="none">
+                <path d="M8 26C9 15 16 8 27 7C26 18 19 25 8 26Z" fill="currentColor"/>
+                <path d="M8 26L27 7" stroke="#FAF8F3" stroke-width="1.1" stroke-linecap="round" opacity="0.5"/>
+            </svg>
+        </div>
+
+        <div class="login-card-enter relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gold-500/35 overflow-hidden">
+            <!-- Brand Header -->
+            <div class="bg-forest-900 px-8 py-7 text-center border-b border-gold-500/25 relative">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gold-500/15 text-gold-400 ring-1 ring-gold-400/30 mb-3">
+                    <i data-lucide="flower-2" class="w-6 h-6"></i>
+                </div>
+                <h1 class="font-serif text-3xl font-bold tracking-wider text-ivory">PUNERVA</h1>
+                <p class="text-[11px] uppercase tracking-widest text-gold-400 mt-1 font-semibold">Sacred Florals • Operations Portal</p>
+                <p class="text-[11px] text-sage-200/80 mt-2">Flowers offered with love, reborn as fragrance.</p>
+            </div>
+
+            <form id="admin-login-form" class="p-7 sm:p-8 space-y-4 bg-white text-forest-950">
+                <div id="login-error-box" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+                    <span id="login-error-text">Access denied.</span>
+                </div>
+
+                <div>
+                    <label for="admin-email" class="block text-xs font-bold uppercase tracking-wider text-forest-950 mb-1.5">Admin Email</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="w-4 h-4 text-forest-700 absolute left-3.5 top-3"></i>
+                        <input type="email" id="admin-email" required autocomplete="email" placeholder="Enter admin email"
+                            class="login-input w-full pl-10 pr-4 py-2.5 bg-ivory border border-forest-800/30 rounded-lg text-sm font-medium text-forest-950 placeholder:text-sage-700 focus:bg-white focus:outline-none focus:border-forest-900">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="admin-password" class="block text-xs font-bold uppercase tracking-wider text-forest-950 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-forest-700 absolute left-3.5 top-3"></i>
+                        <input type="password" id="admin-password" required autocomplete="current-password" placeholder="Enter password"
+                            class="login-input w-full pl-10 pr-4 py-2.5 bg-ivory border border-forest-800/30 rounded-lg text-sm font-medium text-forest-950 placeholder:text-sage-700 focus:bg-white focus:outline-none focus:border-forest-900">
+                    </div>
+                </div>
+
+                <button type="submit" id="admin-login-btn"
+                    class="login-submit-btn w-full py-3 px-4 bg-forest-900 hover:bg-forest-800 text-ivory font-semibold text-sm rounded-lg flex items-center justify-center gap-2 shadow-md disabled:opacity-60">
+                    <span>Sign In to Admin Portal</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+
+                <div class="pt-4 border-t border-sage-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-sage-700">
+                    <a href="/" class="hover:text-forest-900 inline-flex items-center gap-1 font-medium transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Return to Storefront
+                    </a>
+                    <span class="inline-flex items-center gap-1 text-forest-700">
+                        <i data-lucide="shield" class="w-3 h-3"></i> Supabase Auth
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. AUTHENTICATED ADMIN SHELL                                          -->
+    <!-- ===================================================================== -->
+    <div id="admin-app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Mobile Header -->
+        <header class="lg:hidden bg-forest-950 text-ivory px-4 py-3 flex items-center justify-between sticky top-0 z-30 border-b border-gold-500/20">
+            <div class="flex items-center gap-2.5">
+                <button id="mobile-menu-btn" class="p-1.5 rounded-lg hover:bg-forest-800 text-ivory">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <span class="font-serif text-xl font-bold tracking-wide">PUNERVA</span>
+                <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-gold-500/20 text-gold-400 font-semibold">Admin</span>
+            </div>
+            <button onclick="refreshCurrentTab()" class="p-1.5 rounded-lg hover:bg-forest-800 text-sage-200" title="Refresh Data">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+        </header>
+
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-forest-950/60 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="admin-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-forest-950 text-sage-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 border-r border-forest-800 shrink-0">
+            <div>
+                <!-- Brand Header -->
+                <div class="px-6 py-6 border-b border-forest-800/80 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-serif text-2xl font-bold tracking-wider text-ivory">PUNERVA</span>
+                            <span class="text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-400 font-semibold">Admin</span>
+                        </div>
+                        <p class="text-[11px] text-sage-500 mt-0.5">Sustainable Dhoop Operations</p>
+                    </div>
+                    <button class="lg:hidden text-sage-400 hover:text-ivory" onclick="toggleMobileSidebar(false)">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Nav Links -->
+                <nav class="py-4 px-3 space-y-1">
+                    <button data-nav="dashboard" class="sidebar-link active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-gold-400"></i>
+                        <span>Dashboard Overview</span>
+                    </button>
+                    <button data-nav="orders" class="sidebar-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="shopping-bag" class="w-4 h-4 text-gold-400"></i>
+                            <span>Orders</span>
+                        </span>
+                        <span id="nav-badge-orders" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">0</span>
+                    </button>
+                    <button data-nav="recycling" class="sidebar-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="recycle" class="w-4 h-4 text-gold-400"></i>
+                            <span>Flower Recycling</span>
+                        </span>
+                        <span id="nav-badge-recycling" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">0</span>
+                    </button>
+                    <button data-nav="products" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <i data-lucide="package" class="w-4 h-4 text-gold-400"></i>
+                        <span>Products & Stock</span>
+                    </button>
+                    <button data-nav="customers" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <i data-lucide="users" class="w-4 h-4 text-gold-400"></i>
+                        <span>Customers</span>
+                    </button>
+                    <button data-nav="messages" class="sidebar-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="message-square" class="w-4 h-4 text-gold-400"></i>
+                            <span>Contact Messages</span>
+                        </span>
+                        <span id="nav-badge-messages" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 font-semibold">0</span>
+                    </button>
+                    <button data-nav="newsletter" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <i data-lucide="mail-check" class="w-4 h-4 text-gold-400"></i>
+                        <span>Newsletter</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bottom Admin Profile & Settings -->
+            <div class="p-4 border-t border-forest-800/80 space-y-2">
+                <button data-nav="settings" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                    <i data-lucide="settings" class="w-4 h-4 text-sage-400"></i>
+                    <span>Admin Settings</span>
+                </button>
+                <div class="px-3.5 py-2.5 rounded-lg bg-forest-900/80 border border-forest-800">
+                    <p id="sidebar-admin-name" class="text-xs font-semibold text-ivory truncate">Welcome Admin</p>
+                    <p id="sidebar-admin-role" class="text-[11px] text-gold-400 capitalize mt-0.5">Authorized Admin</p>
+                </div>
+                <button onclick="handleAdminLogout()" class="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-red-300 hover:bg-red-950/50 hover:text-red-200 transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 flex flex-col">
+            <!-- Top Desktop Bar -->
+            <div class="hidden lg:flex items-center justify-between px-8 py-4 bg-ivory/90 backdrop-blur border-b border-sage-200/80 sticky top-0 z-20">
+                <div>
+                    <h2 id="page-title" class="text-xl font-bold text-forest-950">Dashboard Overview</h2>
+                    <p id="page-subtitle" class="text-xs text-sage-700 mt-0.5">Real-time operational metrics from PUNERVA database</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-sage-100 text-forest-800 border border-sage-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                        Supabase RLS Active
+                    </span>
+                    <button onclick="refreshCurrentTab()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white border border-sage-200 text-xs font-semibold text-forest-900 hover:bg-cream transition shadow-sm">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Sync Data</span>
+                    </button>
+                    <a href="/" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800 transition shadow-sm">
+                        <span>View Storefront</span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Dynamic View Container -->
+            <div id="view-container" class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6"></div>
+        </main>
+    </div>
+
+    <!-- Dedicated Print Container (Used only when print fallback is triggered) -->
+    <div id="punerva-print-sheet" class="hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DIALOGS                                                         -->
+    <!-- ===================================================================== -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-forest-950/60 backdrop-blur-xs">
+        <div class="bg-ivory rounded-2xl shadow-2xl border border-sage-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-cream border-b border-sage-200 flex items-center justify-between">
+                <h3 id="modal-title" class="text-lg font-bold text-forest-950">Details</h3>
+                <button onclick="closeModal()" class="p-1.5 rounded-lg text-sage-700 hover:bg-sage-200/60 hover:text-forest-950">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-6 overflow-y-auto custom-scrollbar space-y-5 text-sm"></div>
+            <div id="modal-footer" class="px-6 py-4 bg-cream/60 border-t border-sage-200 flex items-center justify-end gap-3"></div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. SUPABASE INITIALIZATION (Reuses existing public project credentials)
+        // =====================================================================
+        const SUPABASE_URL = 'https://wyqfpztphxlouhlzxdlf.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_9PNRO4ng4EXq-walLZ3OeQ_TSGYzAAO';
+
+        const sb = window.supabaseClient || (window.supabase && window.supabase.createClient
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                }
+            })
+            : null);
+
+        // =====================================================================
+        // 2. APPLICATION STATE (Populated strictly from Supabase)
+        // =====================================================================
+        const state = {
+            adminProfile: null,
+            activeTab: 'dashboard',
+            orders: [],
+            customers: [],
+            recycling: [],
+            products: [],
+            messages: [],
+            newsletter: [],
+            charts: {
+                sales: null,
+                status: null
+            }
+        };
+
+        // =====================================================================
+        // 3. SECURITY, FORMATTING & 2x2 SHIPPING LABEL HELPERS
+        // =====================================================================
+        function escapeHtml(unsafe) {
+            if (unsafe === null || unsafe === undefined) return '';
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatCurrency(amount) {
+            const num = Number(amount);
+            if (isNaN(num)) return '₹0';
+            return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        function formatDate(dateStr, includeTime = false) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return '—';
+            const opts = { day: '2-digit', month: 'short', year: 'numeric' };
+            if (includeTime) {
+                opts.hour = '2-digit';
+                opts.minute = '2-digit';
+            }
+            return d.toLocaleDateString('en-IN', opts);
+        }
+
+        const IST_TIMEZONE = 'Asia/Kolkata';
+        const PUNERVA_TAGLINE = 'Flowers offered with love, reborn as fragrance.';
+        const bulkLabelSelection = new Set();
+
+        function getKolkataDateKey(dateInput) {
+            if (!dateInput) return '';
+            const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+            if (isNaN(d.getTime())) return '';
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: IST_TIMEZONE,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(d);
+            const y = parts.find(p => p.type === 'year')?.value || '';
+            const m = parts.find(p => p.type === 'month')?.value || '';
+            const day = parts.find(p => p.type === 'day')?.value || '';
+            return y && m && day ? `${y}-${m}-${day}` : '';
+        }
+
+        function formatKolkataDateTime(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleString('en-IN', {
+                timeZone: IST_TIMEZONE,
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        function extractOrderItems(order) {
+            if (!order) return [];
+            let rawItems = [];
+            try {
+                if (Array.isArray(order.items)) {
+                    rawItems = order.items;
+                } else if (typeof order.items === 'string' && order.items.trim()) {
+                    const parsed = JSON.parse(order.items);
+                    rawItems = Array.isArray(parsed) ? parsed : [];
+                }
+            } catch (_) {
+                rawItems = [];
+            }
+
+            return rawItems.map(item => ({
+                name: String(item?.name || item?.product_name || item?.title || 'PUNERVA Item').trim(),
+                quantity: Math.max(1, Number(item?.quantity ?? item?.qty ?? 1) || 1),
+                price: Number(item?.price ?? item?.unit_price ?? 0) || 0
+            }));
+        }
+
+        function extractPinCode(order, addressText) {
+            if (!order || typeof order !== 'object') return 'Not provided';
+
+            const pinKeys = Object.keys(order).filter(key => /(pin|postal)/i.test(key));
+            for (const key of pinKeys) {
+                const val = order[key];
+                if (val !== null && val !== undefined && String(val).trim() !== '') {
+                    return String(val).trim();
+                }
+            }
+
+            const match = String(addressText || '').match(/\b([0-9]{6})\b/);
+            return match ? match[1] : 'Not provided';
+        }
+
+        function buildShippingLabelData(order) {
+            const customerName = String(order?.customer_name || order?.name || 'Customer').trim();
+            const phone = String(order?.phone || order?.contact_phone || order?.mobile || 'Not provided').trim();
+            const baseAddress = String(order?.shipping_address || order?.address || order?.delivery_address || 'Not provided').trim();
+            const cityState = [order?.city, order?.state]
+                .map(v => (v !== null && v !== undefined ? String(v).trim() : ''))
+                .filter(Boolean)
+                .join(', ');
+            const address = cityState && !baseAddress.toLowerCase().includes(cityState.toLowerCase())
+                ? `${baseAddress}, ${cityState}`
+                : baseAddress;
+            const pincode = extractPinCode(order, address);
+            const items = extractOrderItems(order);
+            const totalAmount = Number(order?.total_amount ?? order?.total ?? 0);
+
+            return {
+                brandName: 'PUNERVA',
+                tagline: PUNERVA_TAGLINE,
+                heading: 'SHIPPING LABEL',
+                orderId: String(order?.id || '').trim(),
+                orderDate: formatKolkataDateTime(order?.created_at),
+                status: String(order?.status || 'Pending').trim(),
+                customerName,
+                phone,
+                address,
+                pincode,
+                items,
+                totalAmount: isNaN(totalAmount) ? 0 : totalAmount
+            };
+        }
+
+        function drawPunervaLabelOnPdf(doc, labelData, xMm, yMm, widthMm, heightMm) {
+            const boxX = xMm;
+            const boxY = yMm;
+            const boxW = widthMm;
+            const boxH = heightMm;
+            const padX = 3.5;
+            const padY = 3.5;
+            const contentW = boxW - padX * 2;
+            const bottomLimit = boxY + boxH - padY;
+
+            // Clean white courier label surface with crisp thin border
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(40, 40, 40);
+            doc.setLineWidth(0.35);
+            doc.rect(boxX, boxY, boxW, boxH, 'FD');
+
+            let y = boxY + padY;
+
+            // 1. Minimal top header: bold "PUNERVA" + compact status on right
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12.5);
+            doc.text('PUNERVA', boxX + padX, y + 3.8);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.2);
+            const statusText = `Status: ${labelData.status}`;
+            doc.text(statusText, boxX + boxW - padX, y + 3.4, { align: 'right' });
+
+            y += 5.4;
+            doc.setDrawColor(30, 30, 30);
+            doc.setLineWidth(0.45);
+            doc.line(boxX + padX, y, boxX + boxW - padX, y);
+            y += 3.6;
+
+            // 2. Main Delivery Information: Large Customer Name, Large Address, Prominent PIN & Phone
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11.0);
+            const nameLines = doc.splitTextToSize(labelData.customerName, contentW).slice(0, 2);
+            doc.text(nameLines, boxX + padX, y + 3.2);
+            y += nameLines.length * 4.2 + 1.6;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            const addrLines = doc.splitTextToSize(labelData.address, contentW).slice(0, 5);
+            doc.text(addrLines, boxX + padX, y + 2.8);
+            y += addrLines.length * 3.6 + 2.4;
+
+            // Prominent PIN CODE & Phone row
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.0);
+            const pinStr = `PIN CODE: ${labelData.pincode}`;
+            const phoneStr = `Phone: ${labelData.phone}`;
+            doc.text(pinStr, boxX + padX, y + 3.0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.8);
+            doc.text(phoneStr, boxX + boxW - padX, y + 3.0, { align: 'right' });
+            y += 5.2;
+
+            // 3. Compact Order Information: Full Order ID, Date, Items & Prices, Total, Closing Note
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.2);
+            const fullOrderIdText = `Order ID: ${labelData.orderId || '—'}`;
+            const orderIdLines = doc.splitTextToSize(fullOrderIdText, contentW).slice(0, 3);
+            doc.text(orderIdLines, boxX + padX, y + 2.4);
+            y += orderIdLines.length * 3.3 + 0.6;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.2);
+            const dateLines = doc.splitTextToSize(`Date: ${labelData.orderDate}`, contentW).slice(0, 1);
+            doc.text(dateLines, boxX + padX, y + 2.3);
+            y += 3.6;
+
+            const closingLine1 = 'THANK YOU FOR CHOOSING PUNERVA!';
+            const closingLine2 = 'Come Again.';
+            const tailBudget = 11.5;
+
+            const itemEntries = labelData.items.length
+                ? labelData.items.map(it => {
+                    const qty = Math.max(1, Number(it.quantity ?? it.qty ?? 1) || 1);
+                    const unitPrice = Number(it.price ?? it.unit_price ?? 0) || 0;
+                    const lineTotal = unitPrice * qty;
+                    if (unitPrice > 0) {
+                        return `${qty} × ${it.name} — Rs. ${unitPrice.toLocaleString('en-IN')} × ${qty} = Rs. ${lineTotal.toLocaleString('en-IN')}`;
+                    }
+                    return `${qty} × ${it.name}`;
+                })
+                : ['Items on order record'];
+
+            const itemLines = [];
+            for (const itemStr of itemEntries) {
+                const wrapped = doc.splitTextToSize(itemStr, contentW);
+                for (const w of wrapped) {
+                    if (y + (itemLines.length + 1) * 3.5 + tailBudget <= bottomLimit) {
+                        itemLines.push(w);
+                    }
+                }
+            }
+            if (itemLines.length > 0) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.4);
+                doc.text(itemLines, boxX + padX, y + 2.4);
+                y += itemLines.length * 3.5 + 1.4;
+            }
+
+            // Immediately after product list: TOTAL PAYABLE, then THANK YOU FOR CHOOSING PUNERVA!, then Come Again.
+            if (y + 3.2 <= bottomLimit) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.0);
+                doc.text(`TOTAL PAYABLE: Rs. ${labelData.totalAmount.toLocaleString('en-IN')}`, boxX + padX, y + 2.4);
+                y += 4.0;
+            }
+
+            if (y + 2.8 <= bottomLimit) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6.6);
+                doc.text(closingLine1, boxX + boxW / 2, y + 2.0, { align: 'center' });
+                y += 2.9;
+            }
+
+            if (y + 2.6 <= bottomLimit) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(6.5);
+                doc.text(closingLine2, boxX + boxW / 2, y + 2.0, { align: 'center' });
+            }
+        }
+
+        function drawFourUpPageGrid(doc, pageLabels) {
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const marginX = 8;
+            const marginY = 8;
+            const colGap = 4;
+            const rowGap = 4;
+            const cellW = (pageWidth - marginX * 2 - colGap) / 2;
+            const cellH = (pageHeight - marginY * 2 - rowGap) / 2;
+
+            // Subtle cut/separation lines between the 2 columns and 2 rows
+            doc.setDrawColor(148, 163, 184);
+            doc.setLineWidth(0.25);
+            doc.setLineDashPattern([2, 2], 0);
+            const midX = marginX + cellW + colGap / 2;
+            const midY = marginY + cellH + rowGap / 2;
+            doc.line(midX, marginY, midX, pageHeight - marginY);
+            doc.line(marginX, midY, pageWidth - marginX, midY);
+            doc.setLineDashPattern([], 0);
+
+            // Draw up to 4 labels in 2 columns x 2 rows (leave remaining cells blank)
+            for (let slot = 0; slot < Math.min(4, pageLabels.length); slot++) {
+                const col = slot % 2;
+                const row = Math.floor(slot / 2);
+                const xMm = marginX + col * (cellW + colGap);
+                const yMm = marginY + row * (cellH + rowGap);
+                drawPunervaLabelOnPdf(doc, pageLabels[slot], xMm, yMm, cellW, cellH);
+            }
+        }
+
+        function renderPrintFallbackSheet(labels, filenameBase) {
+            const sheet = document.getElementById('punerva-print-sheet');
+            if (!sheet) return;
+
+            const pagesHtml = [];
+            for (let i = 0; i < labels.length; i += 4) {
+                const chunk = labels.slice(i, i + 4);
+                const slotsHtml = [0, 1, 2, 3].map(idx => {
+                    const item = chunk[idx] || null;
+                    return `<div class="a4-label-slot">${item ? renderPrintableLabelCardHtml(item) : ''}</div>`;
+                }).join('');
+                pagesHtml.push(`<div class="a4-label-page">${slotsHtml}</div>`);
+            }
+
+            sheet.innerHTML = pagesHtml.join('');
+            document.title = filenameBase;
+            document.body.classList.add('punerva-printing-labels');
+            sheet.classList.remove('hidden');
+
+            const cleanup = () => {
+                document.body.classList.remove('punerva-printing-labels');
+                sheet.classList.add('hidden');
+                sheet.innerHTML = '';
+                document.title = 'PUNERVA — Operations & Admin Portal';
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            window.print();
+            setTimeout(cleanup, 1500);
+        }
+
+        function renderPrintableLabelCardHtml(d) {
+            const itemsList = d.items.length
+                ? d.items.map(it => {
+                    const qty = Math.max(1, Number(it.quantity ?? it.qty ?? 1) || 1);
+                    const unitPrice = Number(it.price ?? it.unit_price ?? 0) || 0;
+                    const lineTotal = unitPrice * qty;
+                    if (unitPrice > 0) {
+                        return `<div>${escapeHtml(qty)} × ${escapeHtml(it.name)} — ${formatCurrency(unitPrice)} × ${escapeHtml(qty)} = ${formatCurrency(lineTotal)}</div>`;
+                    }
+                    return `<div>${escapeHtml(qty)} × ${escapeHtml(it.name)}</div>`;
+                }).join('')
+                : `<div>Items on order record</div>`;
+
+            return `
+                <div class="h-full bg-white text-black border border-neutral-800 p-3 flex flex-col justify-start">
+                    <div class="flex items-baseline justify-between pb-1.5 border-b border-neutral-800">
+                        <span class="text-base font-extrabold tracking-wide text-black">PUNERVA</span>
+                        <span class="text-[10px] text-neutral-700">Status: ${escapeHtml(d.status)}</span>
+                    </div>
+
+                    <div class="pt-2 pb-2 border-b border-neutral-700">
+                        <div class="text-[15px] font-extrabold text-black leading-tight">${escapeHtml(d.customerName)}</div>
+                        <div class="text-[12.5px] font-medium text-black leading-snug mt-1 whitespace-pre-line break-words">${escapeHtml(d.address)}</div>
+                        <div class="mt-2 pt-1.5 border-t border-neutral-400 flex items-baseline justify-between gap-2">
+                            <span class="text-[13.5px] font-extrabold text-black tracking-tight">PIN CODE: ${escapeHtml(d.pincode)}</span>
+                            <span class="text-[12px] font-bold text-black">Phone: ${escapeHtml(d.phone)}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 text-[12px] text-black space-y-1">
+                        <div class="font-semibold text-neutral-900 break-all">Order ID: ${escapeHtml(d.orderId)}</div>
+                        <div class="text-[12px] text-neutral-700">${escapeHtml(d.orderDate)}</div>
+                        <div class="space-y-0.5 text-black pt-0.5">${itemsList}</div>
+                        <div class="pt-1.5 text-[12px] font-extrabold text-black">
+                            TOTAL PAYABLE: ${formatCurrency(d.totalAmount)}
+                        </div>
+                        <div class="pt-1.5 text-center leading-tight text-black">
+                            <div class="text-[9px] font-bold tracking-wide">THANK YOU FOR CHOOSING PUNERVA!</div>
+                            <div class="text-[8.5px] font-medium">Come Again.</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateIndividualShippingLabel(orderId) {
+            if (!state.adminProfile) {
+                showToast('Active admin session required to generate shipping labels.', 'error');
+                return;
+            }
+            const order = state.orders.find(o => String(o.id) === String(orderId));
+            if (!order) {
+                showToast('Order record not found.', 'error');
+                return;
+            }
+
+            const labelData = buildShippingLabelData(order);
+            const safeOrderId = labelData.orderId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'ORDER';
+            const filename = `PUNERVA_Label_${safeOrderId}.pdf`;
+
+            const jsPdfCtor = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
+            if (!jsPdfCtor) {
+                renderPrintFallbackSheet([labelData], `PUNERVA_Label_${safeOrderId}`);
+                return;
+            }
+
+            try {
+                const doc = new jsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                drawFourUpPageGrid(doc, [labelData]);
+                doc.save(filename);
+                showToast(`Downloaded ${filename}`);
+            } catch (err) {
+                console.error('Individual label PDF generation error:', err);
+                renderPrintFallbackSheet([labelData], `PUNERVA_Label_${safeOrderId}`);
+            }
+        }
+
+        function getDailyCandidateOrders(selectedDateStr) {
+            if (!selectedDateStr) return [];
+            return state.orders
+                .filter(o => getKolkataDateKey(o.created_at) === selectedDateStr)
+                .sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+        }
+
+        function updateDailyLabelSelectionSummary() {
+            const dateInput = document.getElementById('daily-label-date');
+            const summaryEl = document.getElementById('daily-label-count');
+            const selectAllCb = document.getElementById('orders-select-all');
+            if (!dateInput || !summaryEl) return;
+
+            const selectedDate = dateInput.value;
+            const dayOrders = getDailyCandidateOrders(selectedDate);
+            const selectedOnDay = dayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
+            const activeCount = selectedOnDay.length > 0 ? selectedOnDay.length : dayOrders.length;
+            const modeLabel = selectedOnDay.length > 0
+                ? `${activeCount} selected order(s) on ${selectedDate}`
+                : `${activeCount} total order(s) on ${selectedDate}`;
+            const pagesCount = Math.ceil(activeCount / 4);
+
+            summaryEl.textContent = activeCount > 0
+                ? `Included in PDF: ${modeLabel} (${pagesCount} A4 page${pagesCount === 1 ? '' : 's'}, 2x2 = 4 labels/page)`
+                : `Included in PDF: 0 orders on ${selectedDate || 'selected date'}`;
+
+            if (selectAllCb) {
+                selectAllCb.checked = dayOrders.length > 0 && selectedOnDay.length === dayOrders.length;
+            }
+        }
+
+        function toggleOrderBulkSelection(orderId, checked) {
+            const key = String(orderId);
+            if (checked) {
+                bulkLabelSelection.add(key);
+            } else {
+                bulkLabelSelection.delete(key);
+            }
+            updateDailyLabelSelectionSummary();
+        }
+
+        function toggleSelectAllDailyOrders(checked) {
+            const selectedDate = document.getElementById('daily-label-date')?.value;
+            const dayOrders = getDailyCandidateOrders(selectedDate);
+            dayOrders.forEach(o => {
+                const key = String(o.id);
+                if (checked) bulkLabelSelection.add(key);
+                else bulkLabelSelection.delete(key);
+            });
+            filterOrdersTable();
+            updateDailyLabelSelectionSummary();
+        }
+
+        function generateDailyShippingLabelsPdf() {
+            if (!state.adminProfile) {
+                showToast('Active admin session required to generate shipping labels.', 'error');
+                return;
+            }
+
+            const dateInput = document.getElementById('daily-label-date');
+            const selectedDate = dateInput?.value || getKolkataDateKey(new Date());
+            if (!selectedDate) {
+                showToast('Please select a valid date.', 'error');
+                return;
+            }
+
+            const dayOrders = getDailyCandidateOrders(selectedDate);
+            const explicitChecked = dayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
+            const targetOrders = explicitChecked.length > 0 ? explicitChecked : dayOrders;
+
+            if (!targetOrders.length) {
+                showToast(`No orders found for ${selectedDate} (${IST_TIMEZONE}).`, 'error');
+                return;
+            }
+
+            const labels = targetOrders.map(buildShippingLabelData);
+            const filename = `PUNERVA_Shipping_Labels_${selectedDate}.pdf`;
+            const jsPdfCtor = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
+
+            if (!jsPdfCtor) {
+                renderPrintFallbackSheet(labels, `PUNERVA_Shipping_Labels_${selectedDate}`);
+                return;
+            }
+
+            try {
+                const doc = new jsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+                for (let i = 0; i < labels.length; i += 4) {
+                    if (i > 0) doc.addPage('a4', 'portrait');
+                    drawFourUpPageGrid(doc, labels.slice(i, i + 4));
+                }
+
+                doc.save(filename);
+                showToast(`Generated ${filename} with ${labels.length} shipping label(s).`);
+            } catch (err) {
+                console.error('Daily shipping labels PDF generation error:', err);
+                renderPrintFallbackSheet(labels, `PUNERVA_Shipping_Labels_${selectedDate}`);
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            const colors = type === 'error'
+                ? 'bg-red-950 text-red-50 border-red-700'
+                : 'bg-forest-900 text-ivory border-gold-500/40';
+            const icon = type === 'error' ? 'alert-octagon' : 'check-circle-2';
+
+            const el = document.createElement('div');
+            el.id = id;
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium fade-in ${colors}`;
+            el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0 text-gold-400"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                const target = document.getElementById(id);
+                if (target) target.remove();
+            }, 4200);
+        }
+
+        // =====================================================================
+        // 4. SUPABASE AUTH & SERVER-SIDE ADMIN ROLE VERIFICATION
+        // =====================================================================
+        async function fetchAdminMetadata(user) {
+            let displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Admin';
+            let roleLabel = 'Admin';
+
+            try {
+                const { data, error } = await sb
+                    .from('admin_users')
+                    .select('email, full_name, role, is_active')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (!error && data) {
+                    if (data.full_name) displayName = data.full_name;
+                    if (data.role) roleLabel = String(data.role).replace(/_/g, ' ');
+                }
+            } catch (_) {
+                // Optional profile metadata lookup fallback
+            }
+
+            return {
+                user_id: user.id,
+                email: user.email,
+                full_name: displayName,
+                role: roleLabel
+            };
+        }
+
+        async function checkIsAdminRpc() {
+            const { data, error } = await sb.rpc('is_admin');
+            if (error) {
+                throw new Error(error.message || 'Unable to verify admin role via is_admin().');
+            }
+            return data === true;
+        }
+
+        async function verifyAdminSession() {
+            if (!sb) {
+                showLoginView('Supabase client is not available.');
+                return false;
+            }
+
+            try {
+                const { data: { session }, error: sessionErr } = await sb.auth.getSession();
+                if (sessionErr) {
+                    throw sessionErr;
+                }
+
+                if (!session || !session.user) {
+                    state.adminProfile = null;
+                    showLoginView();
+                    return false;
+                }
+
+                const authorized = await checkIsAdminRpc();
+                if (!authorized) {
+                    await sb.auth.signOut();
+                    state.adminProfile = null;
+                    showLoginView('Access denied: This account is not an active authorized admin.');
+                    return false;
+                }
+
+                const profile = await fetchAdminMetadata(session.user);
+                state.adminProfile = profile;
+                document.getElementById('sidebar-admin-name').textContent = `Welcome ${profile.full_name}`;
+                document.getElementById('sidebar-admin-role').textContent = profile.role;
+                showAdminShell();
+                return true;
+            } catch (err) {
+                try {
+                    await sb.auth.signOut();
+                } catch (_) {
+                    // Ignore cleanup error
+                }
+                state.adminProfile = null;
+                showLoginView(err.message || 'Session verification failed.');
+                return false;
+            }
+        }
+
+        function showLoginView(errorMessage = null) {
+            document.getElementById('admin-app-shell').classList.add('hidden');
+            document.getElementById('admin-login-view').classList.remove('hidden');
+            const errBox = document.getElementById('login-error-box');
+            if (errorMessage) {
+                document.getElementById('login-error-text').textContent = errorMessage;
+                errBox.classList.remove('hidden');
+            } else {
+                errBox.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function showAdminShell() {
+            document.getElementById('admin-login-view').classList.add('hidden');
+            document.getElementById('admin-app-shell').classList.remove('hidden');
+            lucide.createIcons();
+            loadAllDataAndRender();
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('admin-login-btn');
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value;
+
+            if (!sb) {
+                showLoginView('Supabase client is not available.');
+                return;
+            }
+
+            if (!email || !password) {
+                showLoginView('Please enter both email and password.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span>Verifying Credentials...</span>`;
+            document.getElementById('login-error-box').classList.add('hidden');
+
+            try {
+                const { data, error } = await sb.auth.signInWithPassword({ email, password });
+                if (error || !data?.session?.user) {
+                    throw new Error(error?.message || 'Invalid login credentials.');
+                }
+
+                const authorized = await checkIsAdminRpc();
+                if (!authorized) {
+                    await sb.auth.signOut();
+                    state.adminProfile = null;
+                    throw new Error('Access denied: Account does not have active admin permissions.');
+                }
+
+                const profile = await fetchAdminMetadata(data.session.user);
+                state.adminProfile = profile;
+                document.getElementById('sidebar-admin-name').textContent = `Welcome ${profile.full_name}`;
+                document.getElementById('sidebar-admin-role').textContent = profile.role;
+                document.getElementById('admin-password').value = '';
+                showAdminShell();
+                showToast(`Welcome ${profile.full_name}`);
+            } catch (err) {
+                try {
+                    await sb.auth.signOut();
+                } catch (_) {
+                    // Ignore cleanup error
+                }
+                showLoginView(err.message || 'Sign in failed.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Sign In to Admin Portal</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            }
+        });
+
+        async function handleAdminLogout() {
+            try {
+                if (sb) {
+                    await sb.auth.signOut();
+                }
+            } finally {
+                state.adminProfile = null;
+                state.orders = [];
+                state.customers = [];
+                state.recycling = [];
+                state.products = [];
+                state.messages = [];
+                state.newsletter = [];
+                showLoginView();
+                showToast('Signed out securely.');
+            }
+        }
+
+        if (sb && sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
+            sb.auth.onAuthStateChange(async (event) => {
+                if (event === 'SIGNED_OUT') {
+                    state.adminProfile = null;
+                    showLoginView();
+                } else if (event === 'TOKEN_REFRESHED' && state.adminProfile) {
+                    const stillAdmin = await checkIsAdminRpc().catch(() => false);
+                    if (!stillAdmin) {
+                        await handleAdminLogout();
+                    }
+                }
+            });
+        }
+
+        // =====================================================================
+        // 5. LIVE SUPABASE DATA FETCHING (Strict RLS-Protected Queries)
+        // =====================================================================
+        async function fetchAdminUserIds() {
+            const { data, error } = await sb
+                .from('admin_users')
+                .select('user_id');
+
+            if (error) {
+                throw new Error(
+                    `Unable to read public.admin_users to filter admin accounts (${error.message}). ` +
+                    `Ensure an admin-only SELECT RLS policy using public.is_admin() is enabled on public.admin_users.`
+                );
+            }
+
+            if (!Array.isArray(data) || data.length === 0) {
+                throw new Error(
+                    'No admin records returned from public.admin_users. ' +
+                    'Verify your admin-only SELECT RLS policy on public.admin_users.'
+                );
+            }
+
+            return new Set(
+                data
+                    .map(row => row.user_id)
+                    .filter(Boolean)
+                    .map(id => String(id).toLowerCase())
+            );
+        }
+
+        function isCustomerRecordAnAdmin(customerRow, adminUserIds) {
+            const candidateIds = [customerRow.id, customerRow.user_id, customerRow.auth_user_id]
+                .filter(Boolean)
+                .map(id => String(id).toLowerCase());
+            return candidateIds.some(id => adminUserIds.has(id));
+        }
+
+        async function fetchTableSafely(tableName, label) {
+            const orderedRes = await sb.from(tableName).select('*').order('created_at', { ascending: false });
+            if (!orderedRes.error) {
+                return orderedRes.data || [];
+            }
+            const fallbackRes = await sb.from(tableName).select('*');
+            if (fallbackRes.error) {
+                throw new Error(`${label}: ${fallbackRes.error.message}`);
+            }
+            return fallbackRes.data || [];
+        }
+
+        async function fetchAllCollections() {
+            const [ordersData, rawCustomersData, adminUserIds, recyclingData, productsRes, messagesData, newsletterData] = await Promise.all([
+                fetchTableSafely('orders', 'Orders'),
+                fetchTableSafely('customers', 'Customers'),
+                fetchAdminUserIds(),
+                fetchTableSafely('recycling_requests', 'Recycling'),
+                sb.from('products').select('*').order('name', { ascending: true }),
+                fetchTableSafely('contact_messages', 'Messages'),
+                fetchTableSafely('newsletter', 'Newsletter')
+            ]);
+
+            if (productsRes.error) throw new Error('Products: ' + productsRes.error.message);
+
+            state.orders = ordersData;
+            state.customers = rawCustomersData.filter(c => !isCustomerRecordAnAdmin(c, adminUserIds));
+            state.recycling = recyclingData;
+            state.products = productsRes.data || [];
+            state.messages = messagesData;
+            state.newsletter = newsletterData;
+
+            updateSidebarBadges();
+        }
+
+        function updateSidebarBadges() {
+            const pendingOrders = state.orders.filter(o => o.status === 'Pending').length;
+            const pendingRecycling = state.recycling.filter(r => !r.status || r.status === 'Pending Verification' || r.status === 'Pending').length;
+            const unreadMsgs = state.messages.filter(m => !m.status || m.status === 'unread').length;
+
+            const setBadge = (id, count) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (count > 0) {
+                    el.textContent = count;
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            };
+            setBadge('nav-badge-orders', pendingOrders);
+            setBadge('nav-badge-recycling', pendingRecycling);
+            setBadge('nav-badge-messages', unreadMsgs);
+        }
+
+        async function loadAllDataAndRender() {
+            renderLoadingState();
+            try {
+                await fetchAllCollections();
+                renderActiveTab();
+            } catch (err) {
+                renderErrorState(err.message);
+            }
+        }
+
+        async function refreshCurrentTab() {
+            showToast('Syncing latest records...');
+            await loadAllDataAndRender();
+        }
+
+        // =====================================================================
+        // 6. NAVIGATION & ROUTING
+        // =====================================================================
+        const tabMeta = {
+            dashboard: { title: 'Dashboard Overview', subtitle: 'Real-time operational metrics from PUNERVA database' },
+            orders: { title: 'Order Management', subtitle: 'Review customer orders, fulfillment details, and dispatch statuses' },
+            recycling: { title: 'Flower Recycling Management', subtitle: 'Verify floral waste submissions and authorize eco-rewards' },
+            products: { title: 'Product & Stock Catalog', subtitle: 'Manage dhoop product pricing and storefront availability' },
+            customers: { title: 'Registered Customers', subtitle: 'Customer profiles, order history, and recycling contributions' },
+            messages: { title: 'Contact Messages', subtitle: 'Customer inquiries and support triage' },
+            newsletter: { title: 'Newsletter Subscribers', subtitle: 'Subscriber directory and authorized CSV export' },
+            settings: { title: 'Admin Settings', subtitle: 'Account profile, security status, and business configuration' }
+        };
+
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-nav');
+                switchTab(target);
+                toggleMobileSidebar(false);
+            });
+        });
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.querySelectorAll('[data-nav]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-nav') === tabName);
+            });
+            const meta = tabMeta[tabName] || tabMeta.dashboard;
+            document.getElementById('page-title').textContent = meta.title;
+            document.getElementById('page-subtitle').textContent = meta.subtitle;
+            renderActiveTab();
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => toggleMobileSidebar(true));
+
+        function renderLoadingState() {
+            document.getElementById('view-container').innerHTML = `
+                <div class="bg-white rounded-2xl border border-sage-200 p-16 text-center">
+                    <div class="inline-block w-8 h-8 border-2 border-forest-800 border-t-transparent rounded-full animate-spin mb-3"></div>
+                    <p class="text-sm font-medium text-forest-800">Loading verified records from Supabase...</p>
+                </div>`;
+        }
+
+        function renderErrorState(msg) {
+            document.getElementById('view-container').innerHTML = `
+                <div class="bg-red-50 rounded-2xl border border-red-200 p-8 text-center max-w-lg mx-auto">
+                    <i data-lucide="shield-alert" class="w-10 h-10 text-red-600 mx-auto mb-3"></i>
+                    <h3 class="text-base font-bold text-red-900">Database Query Blocked or Failed</h3>
+                    <p class="text-xs text-red-700 mt-1">${escapeHtml(msg)}</p>
+                    <button onclick="loadAllDataAndRender()" class="mt-4 px-4 py-2 bg-red-800 text-white text-xs font-semibold rounded-lg hover:bg-red-700">Retry Connection</button>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function renderActiveTab() {
+            const container = document.getElementById('view-container');
+            switch (state.activeTab) {
+                case 'dashboard': renderDashboardView(container); break;
+                case 'orders': renderOrdersView(container); break;
+                case 'recycling': renderRecyclingView(container); break;
+                case 'products': renderProductsView(container); break;
+                case 'customers': renderCustomersView(container); break;
+                case 'messages': renderMessagesView(container); break;
+                case 'newsletter': renderNewsletterView(container); break;
+                case 'settings': renderSettingsView(container); break;
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // 7. BADGE HELPERS
+        // =====================================================================
+        const ORDER_STATUS_OPTIONS = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+
+        function normalizeOrderStatusKey(status) {
+            return String(status || 'Pending').trim().toLowerCase();
+        }
+
+        function resolveDatabaseOrderStatus(selectedStatus) {
+            const key = normalizeOrderStatusKey(selectedStatus);
+            const existingMatch = state.orders.find(o => normalizeOrderStatusKey(o.status) === key);
+            if (existingMatch && typeof existingMatch.status === 'string' && existingMatch.status.trim()) {
+                return existingMatch.status.trim();
+            }
+            const usesLowercase = state.orders.some(
+                o => typeof o.status === 'string' && o.status.trim() && o.status.trim() === o.status.trim().toLowerCase()
+            );
+            return usesLowercase ? key : selectedStatus;
+        }
+
+        function getOrderStatusBadge(status) {
+            const s = status || 'Pending';
+            const map = {
+                'pending': 'bg-amber-50 text-amber-800 border-amber-200',
+                'processing': 'bg-blue-50 text-blue-800 border-blue-200',
+                'shipped': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                'delivered': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                'cancelled': 'bg-red-50 text-red-800 border-red-200'
+            };
+            const cls = map[normalizeOrderStatusKey(s)] || 'bg-sage-100 text-forest-800 border-sage-200';
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${escapeHtml(s)}</span>`;
+        }
+
+        function getRecyclingStatusBadge(status) {
+            const s = status || 'Pending Verification';
+            const map = {
+                'Pending Verification': 'bg-amber-50 text-amber-800 border-amber-200',
+                'Pending': 'bg-amber-50 text-amber-800 border-amber-200',
+                'Verified': 'bg-blue-50 text-blue-800 border-blue-200',
+                'Reward Approved': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                'Completed': 'bg-forest-900 text-ivory border-forest-800',
+                'Rejected': 'bg-red-50 text-red-800 border-red-200'
+            };
+            const cls = map[s] || 'bg-sage-100 text-forest-800 border-sage-200';
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${escapeHtml(s)}</span>`;
+        }
+
+        // =====================================================================
+        // 8. DASHBOARD OVERVIEW
+        // =====================================================================
+        function renderDashboardView(container) {
+            const totalOrders = state.orders.length;
+            const pendingOrders = state.orders.filter(o => o.status === 'Pending').length;
+            const processingOrders = state.orders.filter(o => o.status === 'Processing').length;
+            const deliveredOrders = state.orders.filter(o => o.status === 'Delivered').length;
+            const totalCustomers = state.customers.length;
+            const totalRecycling = state.recycling.length;
+            const pendingRecycling = state.recycling.filter(r => !r.status || r.status === 'Pending Verification' || r.status === 'Pending').length;
+            const totalProducts = state.products.length;
+            const greeting = state.adminProfile?.full_name ? `Welcome ${state.adminProfile.full_name}` : 'Welcome Admin';
+
+            const kpis = [
+                { label: 'Total Orders', value: totalOrders, icon: 'shopping-bag', accent: 'text-forest-800 bg-sage-100' },
+                { label: 'Pending Orders', value: pendingOrders, icon: 'clock', accent: 'text-amber-700 bg-amber-50' },
+                { label: 'Processing Orders', value: processingOrders, icon: 'loader', accent: 'text-blue-700 bg-blue-50' },
+                { label: 'Delivered Orders', value: deliveredOrders, icon: 'check-circle-2', accent: 'text-emerald-700 bg-emerald-50' },
+                { label: 'Total Customers', value: totalCustomers, icon: 'users', accent: 'text-forest-800 bg-sage-100' },
+                { label: 'Recycling Requests', value: totalRecycling, icon: 'recycle', accent: 'text-emerald-700 bg-emerald-50' },
+                { label: 'Pending Recycling', value: pendingRecycling, icon: 'hourglass', accent: 'text-amber-700 bg-amber-50' },
+                { label: 'Catalog Products', value: totalProducts, icon: 'package', accent: 'text-gold-600 bg-amber-50/60' }
+            ];
+
+            const recentOrders = state.orders.slice(0, 5);
+            const recentRecycling = state.recycling.slice(0, 5);
+            const recentCustomers = state.customers.slice(0, 5);
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-sage-200 shadow-xs">
+                    <div>
+                        <p class="text-sm font-bold text-forest-950">${escapeHtml(greeting)}</p>
+                        <p class="text-xs text-sage-700">Live database counts. Orders are COD / Unpaid until manual fulfillment confirmation.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="switchTab('orders')" class="px-3 py-1.5 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800 transition">Manage Orders</button>
+                        <button onclick="switchTab('recycling')" class="px-3 py-1.5 rounded-lg bg-sage-100 text-forest-900 text-xs font-semibold hover:bg-sage-200 transition">Verify Recycling</button>
+                        <button onclick="switchTab('products'); setTimeout(openAddProductModal, 50)" class="px-3 py-1.5 rounded-lg bg-gold-500/20 text-forest-950 border border-gold-500/30 text-xs font-semibold hover:bg-gold-500/30 transition">+ Add Product</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    ${kpis.map(k => `
+                        <div class="bg-white p-5 rounded-2xl border border-sage-200 shadow-xs flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-sage-700">${k.label}</p>
+                                <p class="text-2xl font-bold text-forest-950 mt-2">${k.value}</p>
+                            </div>
+                            <div class="p-2.5 rounded-xl ${k.accent}">
+                                <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-sage-200 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-forest-950">Order Volume Overview</h3>
+                                <p class="text-xs text-sage-700">Gross order value by date (excluding cancelled orders)</p>
+                            </div>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-sage-200 shadow-xs">
+                        <div class="mb-4">
+                            <h3 class="text-sm font-bold text-forest-950">Order Status Distribution</h3>
+                            <p class="text-xs text-sage-700">Breakdown across current order pipeline</p>
+                        </div>
+                        <div class="h-64 flex items-center justify-center">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                        <div class="px-6 py-4 border-b border-sage-200 flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-forest-950">Recent Orders</h3>
+                            <button onclick="switchTab('orders')" class="text-xs font-semibold text-forest-700 hover:underline">View All</button>
+                        </div>
+                        ${recentOrders.length === 0 ? `<p class="p-8 text-center text-xs text-sage-700">No orders recorded in database yet.</p>` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-cream text-sage-700 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">Customer</th>
+                                        <th class="px-4 py-3">Total</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-sage-100">
+                                    ${recentOrders.map(o => `
+                                        <tr class="hover:bg-sage-50/60 cursor-pointer" onclick="openOrderModal('${escapeHtml(o.id)}')">
+                                            <td class="px-4 py-3 font-medium text-forest-950">${escapeHtml(o.customer_name || o.email || 'Customer')}</td>
+                                            <td class="px-4 py-3 font-semibold">${formatCurrency(o.total_amount ?? o.total)}</td>
+                                            <td class="px-4 py-3">${getOrderStatusBadge(o.status)}</td>
+                                            <td class="px-4 py-3 text-sage-700">${formatDate(o.created_at)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>`}
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                        <div class="px-6 py-4 border-b border-sage-200 flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-forest-950">Recent Recycling Requests</h3>
+                            <button onclick="switchTab('recycling')" class="text-xs font-semibold text-forest-700 hover:underline">View All</button>
+                        </div>
+                        ${recentRecycling.length === 0 ? `<p class="p-8 text-center text-xs text-sage-700">No recycling submissions yet.</p>` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-cream text-sage-700 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">Contributor</th>
+                                        <th class="px-4 py-3">Quantity</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-sage-100">
+                                    ${recentRecycling.map(r => `
+                                        <tr class="hover:bg-sage-50/60 cursor-pointer" onclick="openRecyclingModal('${escapeHtml(r.id)}')">
+                                            <td class="px-4 py-3 font-medium text-forest-950">${escapeHtml(r.full_name || r.name || 'Contributor')}</td>
+                                            <td class="px-4 py-3 font-semibold">${escapeHtml(r.quantity_grams ?? r.weight_grams ?? 0)} g</td>
+                                            <td class="px-4 py-3">${getRecyclingStatusBadge(r.status)}</td>
+                                            <td class="px-4 py-3 text-sage-700">${formatDate(r.created_at)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>`}
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-sage-200 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-forest-950">Recent Customer Registrations</h3>
+                        <button onclick="switchTab('customers')" class="text-xs font-semibold text-forest-700 hover:underline">Directory</button>
+                    </div>
+                    ${recentCustomers.length === 0 ? `<p class="p-8 text-center text-xs text-sage-700">No registered customers visible yet.</p>` : `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-cream text-sage-700 uppercase">
+                                <tr>
+                                    <th class="px-6 py-3">Name</th>
+                                    <th class="px-6 py-3">Email</th>
+                                    <th class="px-6 py-3">Phone</th>
+                                    <th class="px-6 py-3">Registered</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-sage-100">
+                                ${recentCustomers.map(c => `
+                                    <tr class="hover:bg-sage-50/60">
+                                        <td class="px-6 py-3 font-medium text-forest-950">${escapeHtml(c.full_name || c.name || '—')}</td>
+                                        <td class="px-6 py-3 text-sage-700">${escapeHtml(c.email || '—')}</td>
+                                        <td class="px-6 py-3 text-sage-700">${escapeHtml(c.phone || '—')}</td>
+                                        <td class="px-6 py-3 text-sage-700">${formatDate(c.created_at)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>`}
+                </div>
+            `;
+
+            initDashboardCharts();
+        }
+
+        function initDashboardCharts() {
+            if (state.charts.sales) state.charts.sales.destroy();
+            if (state.charts.status) state.charts.status.destroy();
+
+            const validOrders = state.orders.filter(o => o.status !== 'Cancelled');
+            const byDate = {};
+            validOrders.slice().reverse().forEach(o => {
+                const label = formatDate(o.created_at);
+                const val = Number(o.total_amount ?? o.total ?? 0);
+                byDate[label] = (byDate[label] || 0) + (isNaN(val) ? 0 : val);
+            });
+
+            const salesCtx = document.getElementById('salesChart');
+            if (salesCtx) {
+                state.charts.sales = new Chart(salesCtx, {
+                    type: 'line',
+                    data: {
+                        labels: Object.keys(byDate).length ? Object.keys(byDate) : ['No Orders'],
+                        datasets: [{
+                            label: 'Order Value (₹)',
+                            data: Object.values(byDate).length ? Object.values(byDate) : [0],
+                            borderColor: '#1E4632',
+                            backgroundColor: 'rgba(30, 70, 50, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            }
+
+            const statuses = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+            const counts = statuses.map(s => state.orders.filter(o => normalizeOrderStatusKey(o.status) === normalizeOrderStatusKey(s)).length);
+            const statusCtx = document.getElementById('statusChart');
+            if (statusCtx) {
+                state.charts.status = new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: statuses,
+                        datasets: [{
+                            data: counts,
+                            backgroundColor: ['#D97706', '#2563EB', '#4F46E5', '#059669', '#DC2626'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // =====================================================================
+        // 9. ORDER MANAGEMENT
+        // =====================================================================
+        function renderOrdersView(container) {
+            const defaultIstDate = getKolkataDateKey(new Date());
+            container.innerHTML = `
+                <div class="bg-white p-5 rounded-2xl border border-sage-200 shadow-xs space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sage-100 pb-4">
+                        <div class="flex items-start gap-3">
+                            <div class="p-2.5 rounded-xl bg-forest-900 text-gold-400 shrink-0">
+                                <i data-lucide="printer" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-forest-950">Daily Shipping Labels</h3>
+                                <p class="text-xs text-sage-700 mt-0.5">Generate a printer-ready A4 PDF with 4 compact labels per page (2×2 grid, oldest first, IST date). Select checkboxes below to print only chosen orders on that date, or leave unchecked to include all orders for the date.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div>
+                                <label for="daily-label-date" class="block text-[10px] font-bold uppercase tracking-wider text-sage-700 mb-1">Order Date (IST)</label>
+                                <input type="date" id="daily-label-date" value="${escapeHtml(defaultIstDate)}"
+                                    onchange="updateDailyLabelSelectionSummary()"
+                                    class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-semibold text-forest-950 focus:outline-none focus:border-forest-700">
+                            </div>
+                            <div class="pt-4">
+                                <button type="button" onclick="generateDailyShippingLabelsPdf()"
+                                    class="px-4 py-2.5 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800 transition inline-flex items-center gap-2 shadow-xs">
+                                    <i data-lucide="file-down" class="w-4 h-4 text-gold-400"></i>
+                                    <span>Generate Daily PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span id="daily-label-count" class="font-semibold text-forest-900">Included in PDF: 0 orders</span>
+                        <span class="text-[11px] text-sage-700">Tip: Set A4 Portrait, 100% scale, and "Background graphics" enabled when printing.</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-sage-200 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="order-search" oninput="filterOrdersTable()" placeholder="Search by Order UUID, customer name, or email..."
+                            class="w-full pl-10 pr-4 py-2 bg-ivory border border-sage-200 rounded-lg text-xs focus:outline-none focus:border-forest-700">
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <select id="order-status-filter" onchange="filterOrdersTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-medium text-forest-900">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                        <input type="date" id="order-date-filter" onchange="filterOrdersTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs text-forest-900">
+                        <select id="order-sort" onchange="filterOrdersTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-medium text-forest-900">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="orders-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterOrdersTable();
+            updateDailyLabelSelectionSummary();
+        }
+
+        function filterOrdersTable() {
+            const q = (document.getElementById('order-search')?.value || '').toLowerCase();
+            const statusFilter = document.getElementById('order-status-filter')?.value || 'ALL';
+            const dateFilter = document.getElementById('order-date-filter')?.value || '';
+            const sort = document.getElementById('order-sort')?.value || 'newest';
+
+            let list = [...state.orders];
+            if (q) {
+                list = list.filter(o =>
+                    String(o.id).toLowerCase().includes(q) ||
+                    String(o.customer_name || '').toLowerCase().includes(q) ||
+                    String(o.email || '').toLowerCase().includes(q)
+                );
+            }
+            if (statusFilter !== 'ALL') {
+                list = list.filter(o => normalizeOrderStatusKey(o.status) === normalizeOrderStatusKey(statusFilter));
+            }
+            if (dateFilter) {
+                list = list.filter(o => getKolkataDateKey(o.created_at) === dateFilter);
+            }
+            if (sort === 'oldest') {
+                list.reverse();
+            }
+
+            const wrapper = document.getElementById('orders-table-wrapper');
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No orders match the selected filters or are visible under current RLS rules.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-4 py-3.5 w-10">
+                                <input type="checkbox" id="orders-select-all" onchange="toggleSelectAllDailyOrders(this.checked)" title="Select all orders for selected daily date" class="w-3.5 h-3.5 accent-forest-900 rounded">
+                            </th>
+                            <th class="px-5 py-3.5">Order ID</th>
+                            <th class="px-5 py-3.5">Customer</th>
+                            <th class="px-5 py-3.5">Total Amount</th>
+                            <th class="px-5 py-3.5">Payment</th>
+                            <th class="px-5 py-3.5">Fulfillment Status</th>
+                            <th class="px-5 py-3.5">Date</th>
+                            <th class="px-5 py-3.5 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(o => {
+                            const checkedAttr = bulkLabelSelection.has(String(o.id)) ? 'checked' : '';
+                            return `
+                            <tr class="hover:bg-sage-50/70 transition">
+                                <td class="px-4 py-3.5">
+                                    <input type="checkbox" ${checkedAttr} onchange="toggleOrderBulkSelection('${escapeHtml(o.id)}', this.checked)" aria-label="Select order ${escapeHtml(o.id)} for daily shipping PDF" class="w-3.5 h-3.5 accent-forest-900 rounded">
+                                </td>
+                                <td class="px-5 py-3.5 font-mono text-[11px] text-sage-700">${escapeHtml(String(o.id).slice(0, 8))}...</td>
+                                <td class="px-5 py-3.5">
+                                    <p class="font-semibold text-forest-950">${escapeHtml(o.customer_name || '—')}</p>
+                                    <p class="text-[11px] text-sage-700">${escapeHtml(o.email || o.phone || '')}</p>
+                                </td>
+                                <td class="px-5 py-3.5 font-bold text-forest-950">${formatCurrency(o.total_amount ?? o.total)}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="px-2 py-0.5 rounded bg-sage-100 text-sage-700 text-[11px] font-medium">COD / Unpaid</span>
+                                </td>
+                                <td class="px-5 py-3.5">${getOrderStatusBadge(o.status)}</td>
+                                <td class="px-5 py-3.5 text-sage-700">${formatDate(o.created_at, true)}</td>
+                                <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
+                                    <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-lg border border-sage-200 bg-ivory text-forest-900 font-semibold hover:bg-cream transition inline-flex items-center gap-1" title="Print Shipping Label">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                        <span>Print Shipping Label</span>
+                                    </button>
+                                    <button type="button" onclick="openOrderModal('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-lg bg-forest-900 text-ivory font-semibold hover:bg-forest-800 transition">
+                                        Inspect &amp; Update
+                                    </button>
+                                </td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `;
+            lucide.createIcons();
+            updateDailyLabelSelectionSummary();
+        }
+
+        function openOrderModal(orderId) {
+            const order = state.orders.find(o => String(o.id) === String(orderId));
+            if (!order) return;
+
+            let itemsHtml = '<p class="text-xs text-sage-700">No itemized JSON array stored on order row.</p>';
+            let items = [];
+            try {
+                items = Array.isArray(order.items) ? order.items : (typeof order.items === 'string' ? JSON.parse(order.items || '[]') : []);
+            } catch (_) {
+                items = [];
+            }
+
+            if (items.length > 0) {
+                itemsHtml = `
+                    <table class="w-full text-left text-xs border border-sage-200 rounded-lg overflow-hidden">
+                        <thead class="bg-cream text-sage-700">
+                            <tr>
+                                <th class="px-3 py-2">Product</th>
+                                <th class="px-3 py-2 text-center">Qty</th>
+                                <th class="px-3 py-2 text-right">Unit Price</th>
+                                <th class="px-3 py-2 text-right">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-sage-100 bg-white">
+                            ${items.map(it => `
+                                <tr>
+                                    <td class="px-3 py-2 font-medium text-forest-950">${escapeHtml(it.name || it.product_name || 'Item')}</td>
+                                    <td class="px-3 py-2 text-center">${escapeHtml(it.quantity ?? 1)}</td>
+                                    <td class="px-3 py-2 text-right">${formatCurrency(it.price)}</td>
+                                    <td class="px-3 py-2 text-right font-semibold">${formatCurrency((it.price || 0) * (it.quantity || 1))}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            document.getElementById('modal-title').textContent = 'Order Details';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-4 bg-white p-4 rounded-xl border border-sage-200 text-xs">
+                    <div>
+                        <span class="text-sage-700 block">Order UUID</span>
+                        <span class="font-mono font-semibold text-forest-950 break-all">${escapeHtml(order.id)}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Order Date</span>
+                        <span class="font-semibold text-forest-950">${formatDate(order.created_at, true)}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Customer Name</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(order.customer_name || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Contact</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(order.email || '—')} • ${escapeHtml(order.phone || '—')}</span>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="text-sage-700 block">Delivery Address</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(order.shipping_address || order.address || '—')}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Ordered Items</h4>
+                    ${itemsHtml}
+                </div>
+
+                <div class="bg-cream p-4 rounded-xl border border-sage-200 space-y-1.5 text-xs">
+                    <div class="flex justify-between"><span>Subtotal:</span><span class="font-semibold">${formatCurrency(order.subtotal ?? order.total_amount ?? order.total)}</span></div>
+                    <div class="flex justify-between"><span>Delivery Charge:</span><span class="font-semibold">${formatCurrency(order.delivery_charge ?? 0)}</span></div>
+                    <div class="flex justify-between text-sm font-bold text-forest-950 pt-1.5 border-t border-sage-200">
+                        <span>Total Payable (COD / Unpaid):</span>
+                        <span>${formatCurrency(order.total_amount ?? order.total)}</span>
+                    </div>
+                    <p class="text-[11px] text-amber-800 pt-1">* No online payment gateway is active. Order totals are locked and immutable.</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-sage-200">
+                    <label for="modal-order-status" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Update Fulfillment Status</label>
+                    <select id="modal-order-status" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
+                        ${ORDER_STATUS_OPTIONS.map(opt => {
+                            const isSelected = normalizeOrderStatusKey(order.status) === normalizeOrderStatusKey(opt);
+                            return `<option value="${opt}" ${isSelected ? 'selected' : ''}>${opt}</option>`;
+                        }).join('')}
+                    </select>
+                    <p class="text-[11px] text-sage-700 mt-1.5">Must match the allowed values in the <code class="font-mono">valid_order_status</code> check constraint on <code class="font-mono">public.orders</code>.</p>
+                </div>
+            `;
+
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(order.id)}')" class="mr-auto px-4 py-2 rounded-lg border border-forest-800/30 bg-sage-100 text-forest-950 text-xs font-semibold hover:bg-sage-200 inline-flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Print Shipping Label</span>
+                </button>
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold text-forest-900 hover:bg-sage-100">Cancel</button>
+                <button type="button" id="save-order-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Confirm & Save Status</button>
+            `;
+            document.getElementById('save-order-btn').onclick = () => saveOrderStatus(order.id);
+            openModal();
+        }
+
+        async function saveOrderStatus(orderId) {
+            const statusSelect = document.getElementById('modal-order-status');
+            const btn = document.getElementById('save-order-btn');
+            if (!statusSelect || !btn) return;
+
+            const selectedLabel = statusSelect.value;
+            if (!ORDER_STATUS_OPTIONS.includes(selectedLabel)) {
+                showToast('Invalid order status selected.', 'error');
+                return;
+            }
+
+            const dbStatusValue = resolveDatabaseOrderStatus(selectedLabel);
+
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const isAuthorized = await checkIsAdminRpc();
+                if (!isAuthorized) {
+                    throw new Error('Unauthorized: Active admin session required to update orders.');
+                }
+
+                const { data: rpcResult, error: rpcError } = await sb.rpc('admin_update_order_status', {
+                    p_order_id: orderId,
+                    p_new_status: dbStatusValue
+                });
+
+                if (rpcError) {
+                    if (String(rpcError.message || '').includes('valid_order_status')) {
+                        throw new Error(
+                            `Database constraint "valid_order_status" rejected "${dbStatusValue}". ` +
+                            `Check pg_get_constraintdef for valid_order_status in Supabase SQL Editor and align allowed values.`
+                        );
+                    }
+                    throw new Error(rpcError.message || 'RPC admin_update_order_status failed.');
+                }
+
+                if (rpcResult && rpcResult.success === false) {
+                    throw new Error(rpcResult.error || 'Order status update was rejected by the database.');
+                }
+
+                const confirmedStatus = rpcResult?.status || selectedLabel;
+                showToast(`Order status updated to "${confirmedStatus}"`);
+                closeModal();
+                await loadAllDataAndRender();
+            } catch (err) {
+                console.error('Order status update error:', err);
+                showToast(err.message || 'Failed to update order status', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Confirm & Save Status';
+            }
+        }
+
+        // =====================================================================
+        // 10. RECYCLING MANAGEMENT
+        // =====================================================================
+        function renderRecyclingView(container) {
+            container.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-sage-200 shadow-xs flex flex-col md:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="recycling-search" oninput="filterRecyclingTable()" placeholder="Search by Request ID, contributor name, or phone..."
+                            class="w-full pl-10 pr-4 py-2 bg-ivory border border-sage-200 rounded-lg text-xs">
+                    </div>
+                    <select id="recycling-status-filter" onchange="filterRecyclingTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-medium text-forest-900">
+                        <option value="ALL">All Verification States</option>
+                        <option value="Pending Verification">Pending Verification</option>
+                        <option value="Verified">Verified</option>
+                        <option value="Reward Approved">Reward Approved</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="recycling-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterRecyclingTable();
+        }
+
+        function filterRecyclingTable() {
+            const q = (document.getElementById('recycling-search')?.value || '').toLowerCase();
+            const statusFilter = document.getElementById('recycling-status-filter')?.value || 'ALL';
+
+            let list = [...state.recycling];
+            if (q) {
+                list = list.filter(r =>
+                    String(r.id).toLowerCase().includes(q) ||
+                    String(r.full_name || r.name || '').toLowerCase().includes(q) ||
+                    String(r.phone || '').toLowerCase().includes(q)
+                );
+            }
+            if (statusFilter !== 'ALL') {
+                list = list.filter(r => (r.status || 'Pending Verification') === statusFilter);
+            }
+
+            const wrapper = document.getElementById('recycling-table-wrapper');
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No recycling requests match your filter.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-5 py-3.5">Request ID</th>
+                            <th class="px-5 py-3.5">Contributor</th>
+                            <th class="px-5 py-3.5">Flower Weight</th>
+                            <th class="px-5 py-3.5">Collection Point</th>
+                            <th class="px-5 py-3.5">Verification Status</th>
+                            <th class="px-5 py-3.5">Reward</th>
+                            <th class="px-5 py-3.5 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(r => `
+                            <tr class="hover:bg-sage-50/70">
+                                <td class="px-5 py-3.5 font-mono text-[11px] text-sage-700">${escapeHtml(String(r.id).slice(0, 8))}...</td>
+                                <td class="px-5 py-3.5">
+                                    <p class="font-semibold text-forest-950">${escapeHtml(r.full_name || r.name || '—')}</p>
+                                    <p class="text-[11px] text-sage-700">${escapeHtml(r.phone || r.email || '')}</p>
+                                </td>
+                                <td class="px-5 py-3.5 font-bold text-forest-900">${escapeHtml(r.quantity_grams ?? r.weight_grams ?? 0)} g</td>
+                                <td class="px-5 py-3.5 text-sage-700">${escapeHtml(r.collection_point || r.location || r.address || '—')}</td>
+                                <td class="px-5 py-3.5">${getRecyclingStatusBadge(r.status)}</td>
+                                <td class="px-5 py-3.5 capitalize font-semibold ${r.reward_status === 'approved' ? 'text-emerald-700' : 'text-sage-700'}">
+                                    ${escapeHtml(r.reward_status || 'pending')}
+                                </td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <button onclick="openRecyclingModal('${escapeHtml(r.id)}')" class="px-3 py-1.5 rounded-lg bg-forest-900 text-ivory font-semibold hover:bg-forest-800">
+                                        Verify & Manage
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function openRecyclingModal(reqId) {
+            const req = state.recycling.find(r => String(r.id) === String(reqId));
+            if (!req) return;
+
+            const currentStatus = req.status || 'Pending Verification';
+            const currentReward = req.reward_status || 'pending';
+
+            document.getElementById('modal-title').textContent = 'Verify Flower Recycling Submission';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-4 bg-white p-4 rounded-xl border border-sage-200 text-xs">
+                    <div>
+                        <span class="text-sage-700 block">Contributor</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(req.full_name || req.name || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Phone / Contact</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(req.phone || req.email || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Submitted Quantity</span>
+                        <span class="font-bold text-forest-900">${escapeHtml(req.quantity_grams ?? req.weight_grams ?? 0)} grams</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Submitted On</span>
+                        <span class="font-semibold text-forest-950">${formatDate(req.created_at, true)}</span>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="text-sage-700 block">Collection Point / Location</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(req.collection_point || req.location || req.address || '—')}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-4 bg-white p-4 rounded-xl border border-sage-200">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Verification Workflow Status</label>
+                        <select id="modal-rec-status" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
+                            ${['Pending Verification', 'Verified', 'Reward Approved', 'Completed', 'Rejected'].map(s => `
+                                <option value="${s}" ${currentStatus === s ? 'selected' : ''}>${s}</option>
+                            `).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Eco-Reward Eligibility (Admin Authorized Only)</label>
+                        <select id="modal-rec-reward" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
+                            <option value="pending" ${currentReward === 'pending' ? 'selected' : ''}>Pending Review</option>
+                            <option value="approved" ${currentReward === 'approved' ? 'selected' : ''}>Approved for Eco-Reward</option>
+                            <option value="rejected" ${currentReward === 'rejected' ? 'selected' : ''}>Rejected / Ineligible</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Internal Verification Notes</label>
+                        <textarea id="modal-rec-notes" rows="2" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs" placeholder="Optional weight check or pickup remarks...">${escapeHtml(req.admin_notes || '')}</textarea>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold text-forest-900">Cancel</button>
+                <button type="button" id="save-rec-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Save Verification</button>
+            `;
+            document.getElementById('save-rec-btn').onclick = () => saveRecyclingUpdate(req.id);
+            openModal();
+        }
+
+        async function saveRecyclingUpdate(reqId) {
+            const status = document.getElementById('modal-rec-status').value;
+            const rewardStatus = document.getElementById('modal-rec-reward').value;
+            const notes = document.getElementById('modal-rec-notes').value.trim();
+
+            const btn = document.getElementById('save-rec-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const { error } = await sb.rpc('admin_update_recycling_request', {
+                    p_request_id: reqId,
+                    p_status: status,
+                    p_reward_status: rewardStatus,
+                    p_admin_notes: notes || null
+                });
+                if (error) throw error;
+
+                showToast('Recycling verification saved.');
+                closeModal();
+                await loadAllDataAndRender();
+            } catch (err) {
+                showToast(err.message || 'Verification failed', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Save Verification';
+            }
+        }
+
+        // =====================================================================
+        // 11. PRODUCT & AVAILABILITY MANAGEMENT
+        // =====================================================================
+        function renderProductsView(container) {
+            container.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-sage-200 shadow-xs flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="product-search" oninput="filterProductsTable()" placeholder="Search products by name..."
+                            class="w-full pl-10 pr-4 py-2 bg-ivory border border-sage-200 rounded-lg text-xs">
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="product-stock-filter" onchange="filterProductsTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-medium text-forest-900">
+                            <option value="ALL">All Availability</option>
+                            <option value="IN_STOCK">In Stock Only</option>
+                            <option value="OUT_OF_STOCK">Out of Stock Only</option>
+                        </select>
+                        <button onclick="openAddProductModal()" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800 inline-flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="products-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterProductsTable();
+        }
+
+        function filterProductsTable() {
+            const q = (document.getElementById('product-search')?.value || '').toLowerCase();
+            const filter = document.getElementById('product-stock-filter')?.value || 'ALL';
+
+            let list = [...state.products];
+            if (q) list = list.filter(p => String(p.name || '').toLowerCase().includes(q));
+            if (filter === 'IN_STOCK') list = list.filter(p => isProductAvailable(p));
+            if (filter === 'OUT_OF_STOCK') list = list.filter(p => !isProductAvailable(p));
+
+            const wrapper = document.getElementById('products-table-wrapper');
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No products found in catalog.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-5 py-3.5">Product Name</th>
+                            <th class="px-5 py-3.5">Unit Price (INR)</th>
+                            <th class="px-5 py-3.5">Availability Status</th>
+                            <th class="px-5 py-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(p => {
+                            const available = isProductAvailable(p);
+                            return `
+                            <tr class="hover:bg-sage-50/70">
+                                <td class="px-5 py-4 font-bold text-forest-950">${escapeHtml(p.name)}</td>
+                                <td class="px-5 py-4 font-semibold text-forest-900">${formatCurrency(p.price)}</td>
+                                <td class="px-5 py-4">
+                                    ${available
+                                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>In Stock</span>`
+                                        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Out of Stock</span>`
+                                    }
+                                </td>
+                                <td class="px-5 py-4 text-right space-x-2">
+                                    <button onclick="openEditProductModal('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg border border-sage-200 bg-white text-forest-900 font-semibold hover:bg-cream">
+                                        Edit Details
+                                    </button>
+                                </td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function isProductAvailable(product) {
+            if (!product) return true;
+            const raw = Object.prototype.hasOwnProperty.call(product, 'availability')
+                ? product.availability
+                : product.in_stock;
+            if (typeof raw === 'boolean') return raw;
+            if (typeof raw === 'string') {
+                const norm = raw.trim().toLowerCase();
+                if (['out_of_stock', 'out of stock', 'unavailable', 'false', '0', 'inactive'].includes(norm)) {
+                    return false;
+                }
+                if (['in_stock', 'in stock', 'available', 'true', '1', 'active'].includes(norm)) {
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        function resolveProductAvailabilityPayload(isAvailable, existingProduct) {
+            const hasAvailabilityCol = existingProduct
+                ? Object.prototype.hasOwnProperty.call(existingProduct, 'availability')
+                : true;
+            const colName = hasAvailabilityCol ? 'availability' : 'in_stock';
+
+            const sampleVal = existingProduct && hasAvailabilityCol
+                ? existingProduct.availability
+                : state.products.find(p => Object.prototype.hasOwnProperty.call(p, 'availability'))?.availability;
+
+            if (typeof sampleVal === 'boolean' || colName === 'in_stock') {
+                return { column: colName, value: Boolean(isAvailable) };
+            }
+
+            if (typeof sampleVal === 'string') {
+                const trimmed = sampleVal.trim();
+                if (trimmed === 'In Stock' || trimmed === 'Out of Stock') {
+                    return { column: colName, value: isAvailable ? 'In Stock' : 'Out of Stock' };
+                }
+                if (trimmed === 'IN_STOCK' || trimmed === 'OUT_OF_STOCK') {
+                    return { column: colName, value: isAvailable ? 'IN_STOCK' : 'OUT_OF_STOCK' };
+                }
+            }
+
+            return { column: colName, value: isAvailable ? 'in_stock' : 'out_of_stock' };
+        }
+
+        function openAddProductModal() {
+            document.getElementById('modal-title').textContent = 'Add New Product';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Product Name</label>
+                        <input type="text" id="prod-name" required placeholder="e.g., Sandalwood Dhoop Cones" class="w-full px-3 py-2 bg-white border border-sage-200 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Price (₹ INR)</label>
+                        <input type="number" id="prod-price" required min="1" step="1" placeholder="199" class="w-full px-3 py-2 bg-white border border-sage-200 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Description (Optional)</label>
+                        <textarea id="prod-desc" rows="2" class="w-full px-3 py-2 bg-white border border-sage-200 rounded-lg text-xs" placeholder="Handcrafted from recycled temple flowers..."></textarea>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="prod-stock" checked class="w-4 h-4 accent-forest-900">
+                        <label for="prod-stock" class="text-xs font-semibold text-forest-950">Available In Stock on Storefront</label>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold">Cancel</button>
+                <button type="button" id="save-prod-btn" onclick="saveNewProduct()" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Create Product</button>
+            `;
+            openModal();
+        }
+
+        async function saveNewProduct() {
+            const name = document.getElementById('prod-name').value.trim();
+            const price = Number(document.getElementById('prod-price').value);
+            const description = document.getElementById('prod-desc').value.trim();
+            const isAvailable = document.getElementById('prod-stock').checked;
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('Please enter a valid product name and price.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('save-prod-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const availSpec = resolveProductAvailabilityPayload(isAvailable, null);
+                const payload = { name, price, [availSpec.column]: availSpec.value };
+                if (description) payload.description = description;
+
+                const { error } = await sb.from('products').insert([payload]);
+                if (error) throw error;
+
+                showToast('Product added to catalog.');
+                closeModal();
+                await loadAllDataAndRender();
+            } catch (err) {
+                showToast(err.message || 'Failed to add product', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Create Product';
+            }
+        }
+
+        function openEditProductModal(productId) {
+            const prod = state.products.find(p => String(p.id) === String(productId));
+            if (!prod) return;
+
+            document.getElementById('modal-title').textContent = 'Edit Product';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Product Name</label>
+                        <input type="text" id="edit-prod-name" value="${escapeHtml(prod.name)}" class="w-full px-3 py-2 bg-white border border-sage-200 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Price (₹ INR)</label>
+                        <input type="number" id="edit-prod-price" min="1" step="1" value="${escapeHtml(prod.price)}" class="w-full px-3 py-2 bg-white border border-sage-200 rounded-lg text-sm">
+                    </div>
+                    <div class="flex items-center gap-2 pt-2">
+                        <input type="checkbox" id="edit-prod-stock" ${isProductAvailable(prod) ? 'checked' : ''} class="w-4 h-4 accent-forest-900">
+                        <label for="edit-prod-stock" class="text-xs font-semibold text-forest-950">Mark Product In Stock</label>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold">Cancel</button>
+                <button type="button" id="update-prod-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Save Changes</button>
+            `;
+            document.getElementById('update-prod-btn').onclick = () => updateProduct(prod.id);
+            openModal();
+        }
+
+        async function updateProduct(productId) {
+            const name = document.getElementById('edit-prod-name').value.trim();
+            const price = Number(document.getElementById('edit-prod-price').value);
+            const isAvailable = document.getElementById('edit-prod-stock').checked;
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('Invalid product name or price.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('update-prod-btn');
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+
+            try {
+                const isAuthorized = await checkIsAdminRpc();
+                if (!isAuthorized) {
+                    throw new Error('Unauthorized: Active admin privileges required to update product prices.');
+                }
+
+                const existingProduct = state.products.find(p => String(p.id) === String(productId)) || null;
+                const availSpec = resolveProductAvailabilityPayload(isAvailable, existingProduct);
+                const updatePayload = {
+                    name,
+                    price,
+                    [availSpec.column]: availSpec.value
+                };
+
+                const { data: updatedRows, error } = await sb.from('products')
+                    .update(updatePayload)
+                    .eq('id', productId)
+                    .select('id, name, price');
+                if (error) throw error;
+
+                if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+                    throw new Error(
+                        'Product price was not updated in public.products (0 rows affected). ' +
+                        'Ensure an admin UPDATE RLS policy using public.is_admin() exists on public.products.'
+                    );
+                }
+
+                showToast('Product updated successfully.');
+                closeModal();
+                await loadAllDataAndRender();
+            } catch (err) {
+                console.error('Product update error:', err);
+                showToast(err.message || 'Failed to update product', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Save Changes';
+            }
+        }
+
+        // =====================================================================
+        // 12. CUSTOMER MANAGEMENT (public.customers)
+        // =====================================================================
+        function getCustomerKey(c) {
+            return String(c.id ?? c.user_id ?? c.email ?? '');
+        }
+
+        function matchCustomerActivity(c, record) {
+            const cid = c.id ?? c.user_id;
+            if (cid && (String(record.customer_id) === String(cid) || String(record.user_id) === String(cid))) {
+                return true;
+            }
+            if (c.email && record.email && String(c.email).toLowerCase() === String(record.email).toLowerCase()) {
+                return true;
+            }
+            return false;
+        }
+
+        function renderCustomersView(container) {
+            container.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-sage-200 shadow-xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="customer-search" oninput="filterCustomersTable()" placeholder="Search customers by name, email, or phone..."
+                            class="w-full pl-10 pr-4 py-2 bg-ivory border border-sage-200 rounded-lg text-xs">
+                    </div>
+                    <span class="text-xs font-semibold text-sage-700">Total Registered: ${state.customers.length}</span>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="customers-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterCustomersTable();
+        }
+
+        function filterCustomersTable() {
+            const q = (document.getElementById('customer-search')?.value || '').toLowerCase();
+            let list = [...state.customers];
+            if (q) {
+                list = list.filter(c =>
+                    String(c.full_name || c.name || '').toLowerCase().includes(q) ||
+                    String(c.email || '').toLowerCase().includes(q) ||
+                    String(c.phone || '').toLowerCase().includes(q)
+                );
+            }
+
+            const wrapper = document.getElementById('customers-table-wrapper');
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No registered customers match your search or are visible under current RLS policies.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-5 py-3.5">Customer</th>
+                            <th class="px-5 py-3.5">Phone</th>
+                            <th class="px-5 py-3.5">Orders</th>
+                            <th class="px-5 py-3.5">Recycling</th>
+                            <th class="px-5 py-3.5">Account Created</th>
+                            <th class="px-5 py-3.5 text-right">Profile</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(c => {
+                            const custOrders = state.orders.filter(o => matchCustomerActivity(c, o));
+                            const custRec = state.recycling.filter(r => matchCustomerActivity(c, r));
+                            const key = getCustomerKey(c);
+                            return `
+                            <tr class="hover:bg-sage-50/70">
+                                <td class="px-5 py-3.5">
+                                    <p class="font-bold text-forest-950">${escapeHtml(c.full_name || c.name || '—')}</p>
+                                    <p class="text-[11px] text-sage-700">${escapeHtml(c.email || '—')}</p>
+                                </td>
+                                <td class="px-5 py-3.5 text-sage-700">${escapeHtml(c.phone || '—')}</td>
+                                <td class="px-5 py-3.5 font-semibold text-forest-900">${custOrders.length}</td>
+                                <td class="px-5 py-3.5 font-semibold text-emerald-800">${custRec.length}</td>
+                                <td class="px-5 py-3.5 text-sage-700">${formatDate(c.created_at)}</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <button onclick="openCustomerModal('${escapeHtml(key)}')" class="px-3 py-1.5 rounded-lg bg-sage-100 text-forest-900 font-semibold hover:bg-sage-200">
+                                        View History
+                                    </button>
+                                </td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function openCustomerModal(customerKey) {
+            const c = state.customers.find(x => getCustomerKey(x) === String(customerKey));
+            if (!c) return;
+
+            const custOrders = state.orders.filter(o => matchCustomerActivity(c, o));
+            const custRec = state.recycling.filter(r => matchCustomerActivity(c, r));
+
+            document.getElementById('modal-title').textContent = 'Customer Profile & Activity';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-4 bg-white p-4 rounded-xl border border-sage-200 text-xs">
+                    <div>
+                        <span class="text-sage-700 block">Full Name</span>
+                        <span class="font-bold text-forest-950">${escapeHtml(c.full_name || c.name || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Email</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(c.email || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Phone</span>
+                        <span class="font-semibold text-forest-950">${escapeHtml(c.phone || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-sage-700 block">Member Since</span>
+                        <span class="font-semibold text-forest-950">${formatDate(c.created_at, true)}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Order History (${custOrders.length})</h4>
+                    ${custOrders.length === 0 ? `<p class="text-xs text-sage-700 bg-white p-3 rounded-lg border border-sage-200">No orders placed.</p>` : `
+                        <div class="space-y-2">
+                            ${custOrders.map(o => `
+                                <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-sage-200 text-xs">
+                                    <div>
+                                        <span class="font-mono text-[11px] text-sage-700">${escapeHtml(String(o.id).slice(0, 8))}</span>
+                                        <span class="mx-2">•</span>
+                                        <span class="font-bold">${formatCurrency(o.total_amount ?? o.total)}</span>
+                                        <span class="text-sage-700 ml-2">(${formatDate(o.created_at)})</span>
+                                    </div>
+                                    ${getOrderStatusBadge(o.status)}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Recycling Contributions (${custRec.length})</h4>
+                    ${custRec.length === 0 ? `<p class="text-xs text-sage-700 bg-white p-3 rounded-lg border border-sage-200">No recycling submissions.</p>` : `
+                        <div class="space-y-2">
+                            ${custRec.map(r => `
+                                <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-sage-200 text-xs">
+                                    <div>
+                                        <span class="font-bold text-forest-900">${escapeHtml(r.quantity_grams ?? r.weight_grams ?? 0)} g</span>
+                                        <span class="text-sage-700 ml-2">(${formatDate(r.created_at)})</span>
+                                    </div>
+                                    ${getRecyclingStatusBadge(r.status)}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold">Close Profile</button>
+            `;
+            openModal();
+        }
+
+        // =====================================================================
+        // 13. CONTACT MESSAGE MANAGEMENT
+        // =====================================================================
+        function renderMessagesView(container) {
+            container.innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border border-sage-200 shadow-xs flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="msg-search" oninput="filterMessagesTable()" placeholder="Search messages by sender name or email..."
+                            class="w-full pl-10 pr-4 py-2 bg-ivory border border-sage-200 rounded-lg text-xs">
+                    </div>
+                    <input type="date" id="msg-date-filter" onchange="filterMessagesTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs text-forest-900">
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="messages-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterMessagesTable();
+        }
+
+        function filterMessagesTable() {
+            const q = (document.getElementById('msg-search')?.value || '').toLowerCase();
+            const dateFilter = document.getElementById('msg-date-filter')?.value || '';
+
+            let list = [...state.messages];
+            if (q) {
+                list = list.filter(m =>
+                    String(m.name || m.full_name || '').toLowerCase().includes(q) ||
+                    String(m.email || '').toLowerCase().includes(q)
+                );
+            }
+            if (dateFilter) {
+                list = list.filter(m => m.created_at && m.created_at.startsWith(dateFilter));
+            }
+
+            const wrapper = document.getElementById('messages-table-wrapper');
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No contact messages found.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-5 py-3.5">Sender</th>
+                            <th class="px-5 py-3.5">Message Preview</th>
+                            <th class="px-5 py-3.5">Status</th>
+                            <th class="px-5 py-3.5">Received</th>
+                            <th class="px-5 py-3.5 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(m => {
+                            const st = m.status || 'unread';
+                            const badge = st === 'resolved'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : st === 'reviewed'
+                                    ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200';
+                            return `
+                            <tr class="hover:bg-sage-50/70">
+                                <td class="px-5 py-3.5">
+                                    <p class="font-bold text-forest-950">${escapeHtml(m.name || m.full_name || '—')}</p>
+                                    <p class="text-[11px] text-sage-700">${escapeHtml(m.email || '—')}</p>
+                                </td>
+                                <td class="px-5 py-3.5 text-sage-700 max-w-xs truncate">${escapeHtml(m.message || m.subject || '—')}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${badge}">${escapeHtml(st)}</span>
+                                </td>
+                                <td class="px-5 py-3.5 text-sage-700">${formatDate(m.created_at, true)}</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <button onclick="openMessageModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 rounded-lg bg-forest-900 text-ivory font-semibold hover:bg-forest-800">
+                                        Read & Triage
+                                    </button>
+                                </td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function openMessageModal(msgId) {
+            const m = state.messages.find(x => String(x.id) === String(msgId));
+            if (!m) return;
+
+            document.getElementById('modal-title').textContent = 'Contact Inquiry';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="bg-white p-4 rounded-xl border border-sage-200 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="font-bold text-forest-950">${escapeHtml(m.name || m.full_name || '—')}</span>
+                        <span class="text-sage-700">${formatDate(m.created_at, true)}</span>
+                    </div>
+                    <p class="text-sage-700">${escapeHtml(m.email || '—')} ${m.phone ? '• ' + escapeHtml(m.phone) : ''}</p>
+                    <div class="pt-3 border-t border-sage-100 text-sm text-forest-950 whitespace-pre-wrap leading-relaxed">${escapeHtml(m.message || '')}</div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-sage-200 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Triage Status</label>
+                        <select id="modal-msg-status" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold">
+                            <option value="unread" ${(m.status || 'unread') === 'unread' ? 'selected' : ''}>Unread</option>
+                            <option value="reviewed" ${m.status === 'reviewed' ? 'selected' : ''}>Reviewed</option>
+                            <option value="resolved" ${m.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-forest-900 mb-1">Internal Resolution Notes</label>
+                        <textarea id="modal-msg-notes" rows="2" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs">${escapeHtml(m.admin_notes || '')}</textarea>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-footer').innerHTML = `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold">Close</button>
+                <button type="button" id="save-msg-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Update Status</button>
+            `;
+            document.getElementById('save-msg-btn').onclick = () => saveMessageStatus(m.id);
+            openModal();
+        }
+
+        async function saveMessageStatus(msgId) {
+            const status = document.getElementById('modal-msg-status').value;
+            const notes = document.getElementById('modal-msg-notes').value.trim();
+            const btn = document.getElementById('save-msg-btn');
+            btn.disabled = true;
+
+            try {
+                const { error } = await sb.rpc('admin_update_contact_status', {
+                    p_message_id: msgId,
+                    p_status: status,
+                    p_admin_notes: notes || null
+                });
+                if (error) throw error;
+
+                showToast('Message status updated.');
+                closeModal();
+                await loadAllDataAndRender();
+            } catch (err) {
+                showToast(err.message || 'Failed to update message', 'error');
+                btn.disabled = false;
+            }
+        }
+
+        // =====================================================================
+        // 14. NEWSLETTER OVERVIEW & AUTHORIZED CSV EXPORT
+        // =====================================================================
+        function renderNewsletterView(container) {
+            container.innerHTML = `
+                <div class="bg-white p-5 rounded-2xl border border-sage-200 shadow-xs flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider font-semibold text-sage-700">Total Verified Subscribers</p>
+                        <p class="text-3xl font-bold text-forest-950 mt-1">${state.newsletter.length}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3 w-full sm:w-auto">
+                        <input type="text" id="news-search" oninput="filterNewsletterTable()" placeholder="Search subscriber email..."
+                            class="px-3.5 py-2 bg-ivory border border-sage-200 rounded-lg text-xs flex-1 sm:w-64">
+                        <button onclick="exportNewsletterCSV()" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800 inline-flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-sage-200 shadow-xs overflow-hidden">
+                    <div id="newsletter-table-wrapper" class="overflow-x-auto"></div>
+                </div>
+            `;
+            filterNewsletterTable();
+        }
+
+        function filterNewsletterTable() {
+            const q = (document.getElementById('news-search')?.value || '').toLowerCase();
+            const list = state.newsletter.filter(n => String(n.email || '').toLowerCase().includes(q));
+            const wrapper = document.getElementById('newsletter-table-wrapper');
+
+            if (!list.length) {
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No newsletter subscribers found.</div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-cream text-sage-700 uppercase border-b border-sage-200">
+                        <tr>
+                            <th class="px-6 py-3.5">Subscriber Email</th>
+                            <th class="px-6 py-3.5">Subscribed Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sage-100">
+                        ${list.map(n => `
+                            <tr class="hover:bg-sage-50/70">
+                                <td class="px-6 py-3.5 font-semibold text-forest-950">${escapeHtml(n.email)}</td>
+                                <td class="px-6 py-3.5 text-sage-700">${formatDate(n.created_at, true)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function exportNewsletterCSV() {
+            if (!state.adminProfile || !state.newsletter.length) {
+                showToast('No subscriber records available to export.', 'error');
+                return;
+            }
+
+            const rows = [['Email', 'Subscribed At']];
+            state.newsletter.forEach(n => {
+                rows.push([`"${String(n.email || '').replace(/"/g, '""')}"`, `"${n.created_at || ''}"`]);
+            });
+            const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `punerva_newsletter_subscribers_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast(`Exported ${state.newsletter.length} subscriber(s).`);
+        }
+
+        // =====================================================================
+        // 15. ADMIN SETTINGS VIEW
+        // =====================================================================
+        function renderSettingsView(container) {
+            const p = state.adminProfile || {};
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-sage-200 shadow-xs space-y-4">
+                        <div class="flex items-center gap-3 border-b border-sage-100 pb-4">
+                            <div class="w-10 h-10 rounded-full bg-forest-900 text-gold-400 flex items-center justify-center font-bold">
+                                ${escapeHtml((p.full_name || 'A')[0].toUpperCase())}
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-forest-950">Welcome ${escapeHtml(p.full_name || 'Administrator')}</h3>
+                                <p class="text-xs text-sage-700">${escapeHtml(p.email || '')}</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between py-1.5 border-b border-sage-100">
+                                <span class="text-sage-700">Assigned Role</span>
+                                <span class="font-bold uppercase text-forest-900">${escapeHtml(p.role || 'admin')}</span>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-sage-100">
+                                <span class="text-sage-700">Admin User UUID</span>
+                                <span class="font-mono text-[11px] text-sage-700">${escapeHtml(p.user_id || '')}</span>
+                            </div>
+                            <div class="flex justify-between py-1.5">
+                                <span class="text-sage-700">Authentication Provider</span>
+                                <span class="text-emerald-700 font-semibold">Supabase Auth + is_admin() RPC</span>
+                            </div>
+                        </div>
+                        <button onclick="handleAdminLogout()" class="w-full py-2.5 rounded-lg bg-red-50 text-red-800 border border-red-200 text-xs font-semibold hover:bg-red-100 transition">
+                            Sign Out of Admin Portal
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-sage-200 shadow-xs space-y-4">
+                        <h3 class="text-sm font-bold text-forest-950 border-b border-sage-100 pb-3">Brand & System Configuration</h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between py-1.5 border-b border-sage-100">
+                                <span class="text-sage-700">Brand Entity</span>
+                                <span class="font-semibold text-forest-950">PUNERVA Sustainable D2C</span>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-sage-100">
+                                <span class="text-sage-700">Storefront URL</span>
+                                <a href="https://punerva-website.vercel.app" target="_blank" class="text-forest-700 underline">punerva-website.vercel.app</a>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-sage-100">
+                                <span class="text-sage-700">Checkout Mode</span>
+                                <span class="font-semibold text-amber-800">Manual / Cash on Delivery (No Gateway)</span>
+                            </div>
+                            <div class="flex justify-between py-1.5">
+                                <span class="text-sage-700">Pricing Source of Truth</span>
+                                <span class="font-semibold text-forest-900">Server-side place_order RPC</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 16. MODAL HELPERS & BOOTSTRAP
+        // =====================================================================
+        function openModal() {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            verifyAdminSession();
+        });
+    </script>
+</body>
+</html>
