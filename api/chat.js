@@ -4,7 +4,7 @@
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_HISTORY_ITEMS = 10;
 const MAX_HISTORY_TEXT_LENGTH = 1000;
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM_INSTRUCTION = `You are PUNERVA Assistant, the friendly, helpful AI customer support assistant for PUNERVA ("From Sacred Flowers to a Greener Future" / "From Flowers to Fragrance").
 
