@@ -443,6 +443,7 @@
         const sb = window.supabaseClient || (window.supabase && window.supabase.createClient
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
                 auth: {
+                    storageKey: 'punerva-admin-auth',
                     persistSession: true,
                     autoRefreshToken: true,
                     detectSessionInUrl: true
