@@ -503,10 +503,80 @@
         const PUNERVA_TAGLINE = 'Flowers offered with love, reborn as fragrance.';
         const bulkLabelSelection = new Set();
 
+        function normalizePaymentModeValue(rawVal) {
+            if (rawVal === null || rawVal === undefined) return '';
+            const norm = String(rawVal).trim().toUpperCase();
+            if (!norm) return '';
+            if (norm === 'COD' || norm.includes('CASH ON DELIVERY') || norm === 'COD — CASH ON DELIVERY') {
+                return 'COD';
+            }
+            if (norm === 'PAID' || norm === 'PAID — NO COLLECTION') {
+                return 'PAID';
+            }
+            if (norm === 'PENDING' || norm === 'PENDING — PAYMENT CONFIRMATION REQUIRED') {
+                return 'PENDING';
+            }
+            if (norm === 'PREPAID' || norm.includes('ALREADY PAID') || norm === 'PREPAID — ALREADY PAID') {
+                return 'PREPAID';
+            }
+            return '';
+        }
+
+        function resolveOrderPaymentMode(order) {
+            if (!order || typeof order !== 'object') return '';
+            return normalizePaymentModeValue(order.payment_mode);
+        }
+
+        function isOrderLabelEligible(order) {
+            const mode = resolveOrderPaymentMode(order);
+            return mode === 'COD' || mode === 'PAID';
+        }
+
+        function getLabelIneligibilityReason(order) {
+            const mode = resolveOrderPaymentMode(order);
+            if (mode === 'PENDING') {
+                return 'Shipping label blocked: Payment is PENDING confirmation.';
+            }
+            if (mode === 'PREPAID') {
+                return 'Shipping label blocked: Legacy PREPAID record requires admin review (set COD or PAID before printing).';
+            }
+            return 'Shipping label blocked: Payment confirmation is required (currently unconfirmed).';
+        }
+
+        function getPaymentModeBadgeHtml(order) {
+            const mode = resolveOrderPaymentMode(order);
+            if (mode === 'COD') {
+                return `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 text-[11px] font-bold">COD</span>`;
+            }
+            if (mode === 'PAID') {
+                return `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-300 text-[11px] font-bold">PAID</span>`;
+            }
+            if (mode === 'PENDING') {
+                return `<span class="px-2 py-0.5 rounded bg-red-50 text-red-900 border border-red-300 text-[11px] font-bold">PENDING</span>`;
+            }
+            if (mode === 'PREPAID') {
+                return `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold" title="Legacy PREPAID record — review and set COD or PAID before dispatch">PREPAID (Legacy Review)</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded bg-sage-100 text-sage-700 border border-sage-200 text-[11px] font-medium">Not Confirmed</span>`;
+        }
+
+        function parseUtcTimestamp(dateInput) {
+            if (!dateInput) return null;
+            if (dateInput instanceof Date) {
+                return isNaN(dateInput.getTime()) ? null : dateInput;
+            }
+            const raw = String(dateInput).trim();
+            if (!raw) return null;
+
+            const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+            const hasOffset = /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(normalized);
+            const parsed = new Date(hasOffset ? normalized : `${normalized}Z`);
+            return isNaN(parsed.getTime()) ? null : parsed;
+        }
+
         function getKolkataDateKey(dateInput) {
-            if (!dateInput) return '';
-            const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
-            if (isNaN(d.getTime())) return '';
+            const d = parseUtcTimestamp(dateInput);
+            if (!d) return '';
             const parts = new Intl.DateTimeFormat('en-CA', {
                 timeZone: IST_TIMEZONE,
                 year: 'numeric',
@@ -520,9 +590,8 @@
         }
 
         function formatKolkataDateTime(dateStr) {
-            if (!dateStr) return '—';
-            const d = new Date(dateStr);
-            if (isNaN(d.getTime())) return '—';
+            const d = parseUtcTimestamp(dateStr);
+            if (!d) return '—';
             return d.toLocaleString('en-IN', {
                 timeZone: IST_TIMEZONE,
                 day: '2-digit',
@@ -584,6 +653,17 @@
             const pincode = extractPinCode(order, address);
             const items = extractOrderItems(order);
             const totalAmount = Number(order?.total_amount ?? order?.total ?? 0);
+            const safeTotal = isNaN(totalAmount) ? 0 : totalAmount;
+            const paymentMode = resolveOrderPaymentMode(order);
+
+            let paymentBannerText = 'PENDING — PAYMENT CONFIRMATION REQUIRED';
+            if (paymentMode === 'COD') {
+                paymentBannerText = `COD — COLLECT ₹${safeTotal.toLocaleString('en-IN')}`;
+            } else if (paymentMode === 'PAID') {
+                paymentBannerText = 'PAID — NO COLLECTION';
+            } else if (paymentMode === 'PREPAID') {
+                paymentBannerText = 'PREPAID (LEGACY) — ADMIN REVIEW REQUIRED';
+            }
 
             return {
                 brandName: 'PUNERVA',
@@ -597,11 +677,16 @@
                 address,
                 pincode,
                 items,
-                totalAmount: isNaN(totalAmount) ? 0 : totalAmount
+                totalAmount: safeTotal,
+                paymentMode,
+                paymentBannerText
             };
         }
 
         function drawPunervaLabelOnPdf(doc, labelData, xMm, yMm, widthMm, heightMm) {
+            if (labelData.paymentMode !== 'COD' && labelData.paymentMode !== 'PAID') {
+                throw new Error('Blocked ineligible shipping label from PDF rendering.');
+            }
             const boxX = xMm;
             const boxY = yMm;
             const boxW = widthMm;
@@ -611,7 +696,6 @@
             const contentW = boxW - padX * 2;
             const bottomLimit = boxY + boxH - padY;
 
-            // Clean white courier label surface with crisp thin border
             doc.setFillColor(255, 255, 255);
             doc.setDrawColor(40, 40, 40);
             doc.setLineWidth(0.35);
@@ -619,7 +703,6 @@
 
             let y = boxY + padY;
 
-            // 1. Minimal top header: bold "PUNERVA" + compact status on right
             doc.setTextColor(0, 0, 0);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(12.5);
@@ -636,7 +719,6 @@
             doc.line(boxX + padX, y, boxX + boxW - padX, y);
             y += 3.6;
 
-            // 2. Main Delivery Information: Large Customer Name, Large Address, Prominent PIN & Phone
             doc.setTextColor(0, 0, 0);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11.0);
@@ -650,7 +732,6 @@
             doc.text(addrLines, boxX + padX, y + 2.8);
             y += addrLines.length * 3.6 + 2.4;
 
-            // Prominent PIN CODE & Phone row
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(10.0);
             const pinStr = `PIN CODE: ${labelData.pincode}`;
@@ -661,7 +742,6 @@
             doc.text(phoneStr, boxX + boxW - padX, y + 3.0, { align: 'right' });
             y += 5.2;
 
-            // 3. Compact Order Information: Full Order ID, Date, Items & Prices, Total, Closing Note
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8.2);
             const fullOrderIdText = `Order ID: ${labelData.orderId || '—'}`;
@@ -677,7 +757,12 @@
 
             const closingLine1 = 'THANK YOU FOR CHOOSING PUNERVA!';
             const closingLine2 = 'Come Again.';
-            const tailBudget = 11.5;
+            const paymentPdfText = labelData.paymentMode === 'COD'
+                ? `COD — COLLECT Rs. ${labelData.totalAmount.toLocaleString('en-IN')}`
+                : labelData.paymentMode === 'PAID'
+                    ? 'PAID — NO COLLECTION'
+                    : 'PENDING — PAYMENT CONFIRMATION REQUIRED';
+            const tailBudget = 16.5;
 
             const itemEntries = labelData.items.length
                 ? labelData.items.map(it => {
@@ -691,23 +776,18 @@
                 })
                 : ['Items on order record'];
 
-            const itemLines = [];
-            for (const itemStr of itemEntries) {
-                const wrapped = doc.splitTextToSize(itemStr, contentW);
-                for (const w of wrapped) {
-                    if (y + (itemLines.length + 1) * 3.5 + tailBudget <= bottomLimit) {
-                        itemLines.push(w);
-                    }
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.2);
+            for (const entry of itemEntries) {
+                const wrapped = doc.splitTextToSize(entry, contentW);
+                for (const line of wrapped) {
+                    if (y + 3.2 + tailBudget > bottomLimit) break;
+                    doc.text(line, boxX + padX, y + 2.3);
+                    y += 3.2;
                 }
             }
-            if (itemLines.length > 0) {
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8.4);
-                doc.text(itemLines, boxX + padX, y + 2.4);
-                y += itemLines.length * 3.5 + 1.4;
-            }
+            y += 1.2;
 
-            // Immediately after product list: TOTAL PAYABLE, then THANK YOU FOR CHOOSING PUNERVA!, then Come Again.
             if (y + 3.2 <= bottomLimit) {
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(9.0);
@@ -715,7 +795,28 @@
                 y += 4.0;
             }
 
+            if (y + 4.2 <= bottomLimit) {
+                if (labelData.paymentMode === 'COD') {
+                    doc.setFillColor(254, 243, 199);
+                    doc.setDrawColor(180, 83, 9);
+                } else if (labelData.paymentMode === 'PAID') {
+                    doc.setFillColor(209, 250, 229);
+                    doc.setDrawColor(4, 120, 87);
+                } else {
+                    doc.setFillColor(254, 226, 226);
+                    doc.setDrawColor(185, 28, 28);
+                }
+                doc.setLineWidth(0.3);
+                doc.rect(boxX + padX, y, contentW, 4.3, 'FD');
+                doc.setTextColor(0, 0, 0);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(7.6);
+                doc.text(paymentPdfText, boxX + boxW / 2, y + 3.0, { align: 'center' });
+                y += 5.1;
+            }
+
             if (y + 2.8 <= bottomLimit) {
+                doc.setTextColor(0, 0, 0);
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(6.6);
                 doc.text(closingLine1, boxX + boxW / 2, y + 2.0, { align: 'center' });
@@ -739,7 +840,6 @@
             const cellW = (pageWidth - marginX * 2 - colGap) / 2;
             const cellH = (pageHeight - marginY * 2 - rowGap) / 2;
 
-            // Subtle cut/separation lines between the 2 columns and 2 rows
             doc.setDrawColor(148, 163, 184);
             doc.setLineWidth(0.25);
             doc.setLineDashPattern([2, 2], 0);
@@ -749,7 +849,6 @@
             doc.line(marginX, midY, pageWidth - marginX, midY);
             doc.setLineDashPattern([], 0);
 
-            // Draw up to 4 labels in 2 columns x 2 rows (leave remaining cells blank)
             for (let slot = 0; slot < Math.min(4, pageLabels.length); slot++) {
                 const col = slot % 2;
                 const row = Math.floor(slot / 2);
@@ -760,12 +859,20 @@
         }
 
         function renderPrintFallbackSheet(labels, filenameBase) {
+            const eligibleLabels = (Array.isArray(labels) ? labels : []).filter(
+                d => d && (d.paymentMode === 'COD' || d.paymentMode === 'PAID')
+            );
+            if (!eligibleLabels.length) {
+                showToast('Payment confirmation is required before printing shipping labels.', 'error');
+                return;
+            }
+
             const sheet = document.getElementById('punerva-print-sheet');
             if (!sheet) return;
 
             const pagesHtml = [];
-            for (let i = 0; i < labels.length; i += 4) {
-                const chunk = labels.slice(i, i + 4);
+            for (let i = 0; i < eligibleLabels.length; i += 4) {
+                const chunk = eligibleLabels.slice(i, i + 4);
                 const slotsHtml = [0, 1, 2, 3].map(idx => {
                     const item = chunk[idx] || null;
                     return `<div class="a4-label-slot">${item ? renderPrintableLabelCardHtml(item) : ''}</div>`;
@@ -791,6 +898,9 @@
         }
 
         function renderPrintableLabelCardHtml(d) {
+            if (d.paymentMode !== 'COD' && d.paymentMode !== 'PAID') {
+                return '';
+            }
             const itemsList = d.items.length
                 ? d.items.map(it => {
                     const qty = Math.max(1, Number(it.quantity ?? it.qty ?? 1) || 1);
@@ -802,6 +912,12 @@
                     return `<div>${escapeHtml(qty)} × ${escapeHtml(it.name)}</div>`;
                 }).join('')
                 : `<div>Items on order record</div>`;
+
+            const paymentBannerHtml = d.paymentMode === 'COD'
+                ? `<div class="mt-1.5 px-2 py-1 border border-amber-700 bg-amber-100 text-black text-center text-[11px] font-extrabold tracking-wide">COD — COLLECT ${formatCurrency(d.totalAmount)}</div>`
+                : d.paymentMode === 'PAID'
+                    ? `<div class="mt-1.5 px-2 py-1 border border-emerald-700 bg-emerald-100 text-black text-center text-[11px] font-extrabold tracking-wide">PAID — NO COLLECTION</div>`
+                    : `<div class="mt-1.5 px-2 py-1 border border-red-700 bg-red-100 text-black text-center text-[10.5px] font-bold tracking-wide">PENDING — PAYMENT CONFIRMATION REQUIRED</div>`;
 
             return `
                 <div class="h-full bg-white text-black border border-neutral-800 p-3 flex flex-col justify-start">
@@ -826,6 +942,7 @@
                         <div class="pt-1.5 text-[12px] font-extrabold text-black">
                             TOTAL PAYABLE: ${formatCurrency(d.totalAmount)}
                         </div>
+                        ${paymentBannerHtml}
                         <div class="pt-1.5 text-center leading-tight text-black">
                             <div class="text-[9px] font-bold tracking-wide">THANK YOU FOR CHOOSING PUNERVA!</div>
                             <div class="text-[8.5px] font-medium">Come Again.</div>
@@ -846,11 +963,16 @@
                 return;
             }
 
+            if (!isOrderLabelEligible(order)) {
+                showToast(getLabelIneligibilityReason(order), 'error');
+                return;
+            }
+
             const labelData = buildShippingLabelData(order);
             const safeOrderId = labelData.orderId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'ORDER';
             const filename = `PUNERVA_Label_${safeOrderId}.pdf`;
-
             const jsPdfCtor = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
+
             if (!jsPdfCtor) {
                 renderPrintFallbackSheet([labelData], `PUNERVA_Label_${safeOrderId}`);
                 return;
@@ -860,18 +982,44 @@
                 const doc = new jsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
                 drawFourUpPageGrid(doc, [labelData]);
                 doc.save(filename);
-                showToast(`Downloaded ${filename}`);
+                showToast(`Generated ${filename} for order ${labelData.orderId}.`);
             } catch (err) {
-                console.error('Individual label PDF generation error:', err);
+                console.error('Individual shipping label PDF generation error:', err);
                 renderPrintFallbackSheet([labelData], `PUNERVA_Label_${safeOrderId}`);
             }
         }
 
-        function getDailyCandidateOrders(selectedDateStr) {
-            if (!selectedDateStr) return [];
+        function getDailyCandidateOrders(selectedDate) {
+            const targetDate = String(selectedDate || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return [];
+
             return state.orders
-                .filter(o => getKolkataDateKey(o.created_at) === selectedDateStr)
-                .sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+                .filter(o => getKolkataDateKey(o.created_at) === targetDate)
+                .slice()
+                .reverse();
+        }
+
+        function handleDailyLabelDateChange() {
+            const selectedDate = String(document.getElementById('daily-label-date')?.value || '').trim();
+            const tableDateFilter = document.getElementById('order-date-filter');
+            if (tableDateFilter && tableDateFilter.value !== selectedDate) {
+                tableDateFilter.value = selectedDate;
+            }
+
+            const validDayIds = new Set(
+                getDailyCandidateOrders(selectedDate)
+                    .filter(isOrderLabelEligible)
+                    .map(o => String(o.id))
+            );
+            for (const id of Array.from(bulkLabelSelection)) {
+                if (!validDayIds.has(id)) {
+                    bulkLabelSelection.delete(id);
+                }
+            }
+            if (typeof filterOrdersTable === 'function') {
+                filterOrdersTable();
+            }
+            updateDailyLabelSelectionSummary();
         }
 
         function updateDailyLabelSelectionSummary() {
@@ -880,26 +1028,48 @@
             const selectAllCb = document.getElementById('orders-select-all');
             if (!dateInput || !summaryEl) return;
 
-            const selectedDate = dateInput.value;
+            const selectedDate = String(dateInput.value || '').trim();
+            if (!selectedDate) {
+                summaryEl.textContent = 'No orders found for this date';
+                if (selectAllCb) selectAllCb.checked = false;
+                return;
+            }
+
             const dayOrders = getDailyCandidateOrders(selectedDate);
-            const selectedOnDay = dayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
-            const activeCount = selectedOnDay.length > 0 ? selectedOnDay.length : dayOrders.length;
+            const eligibleDayOrders = dayOrders.filter(isOrderLabelEligible);
+            const excludedCount = dayOrders.length - eligibleDayOrders.length;
+            const selectedOnDay = eligibleDayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
+            const activeCount = selectedOnDay.length > 0 ? selectedOnDay.length : eligibleDayOrders.length;
             const modeLabel = selectedOnDay.length > 0
-                ? `${activeCount} selected order(s) on ${selectedDate}`
-                : `${activeCount} total order(s) on ${selectedDate}`;
+                ? `${activeCount} selected eligible order(s) on ${selectedDate}`
+                : `${activeCount} eligible order(s) on ${selectedDate}`;
+            const excludedNote = excludedCount > 0
+                ? ` (${excludedCount} unconfirmed/PENDING/legacy excluded)`
+                : '';
             const pagesCount = Math.ceil(activeCount / 4);
 
-            summaryEl.textContent = activeCount > 0
-                ? `Included in PDF: ${modeLabel} (${pagesCount} A4 page${pagesCount === 1 ? '' : 's'}, 2x2 = 4 labels/page)`
-                : `Included in PDF: 0 orders on ${selectedDate || 'selected date'}`;
+            if (dayOrders.length === 0) {
+                summaryEl.textContent = `No orders found for this date (${selectedDate})`;
+            } else if (activeCount === 0) {
+                summaryEl.textContent = `0 printable labels on ${selectedDate} — payment confirmation required for ${excludedCount} order(s)`;
+            } else {
+                summaryEl.textContent = `Included in PDF: ${modeLabel}${excludedNote} (${pagesCount} A4 page${pagesCount === 1 ? '' : 's'}, 2x2 = 4 labels/page)`;
+            }
 
             if (selectAllCb) {
-                selectAllCb.checked = dayOrders.length > 0 && selectedOnDay.length === dayOrders.length;
+                selectAllCb.disabled = eligibleDayOrders.length === 0;
+                selectAllCb.checked = eligibleDayOrders.length > 0 && selectedOnDay.length === eligibleDayOrders.length;
             }
         }
 
         function toggleOrderBulkSelection(orderId, checked) {
             const key = String(orderId);
+            const order = state.orders.find(o => String(o.id) === key);
+            if (checked && order && !isOrderLabelEligible(order)) {
+                showToast(getLabelIneligibilityReason(order), 'error');
+                filterOrdersTable();
+                return;
+            }
             if (checked) {
                 bulkLabelSelection.add(key);
             } else {
@@ -911,9 +1081,13 @@
         function toggleSelectAllDailyOrders(checked) {
             const selectedDate = document.getElementById('daily-label-date')?.value;
             const dayOrders = getDailyCandidateOrders(selectedDate);
+            const eligibleOrders = dayOrders.filter(isOrderLabelEligible);
+            if (checked && dayOrders.length > 0 && eligibleOrders.length === 0) {
+                showToast('Payment confirmation is required: all orders on this date are PENDING or unconfirmed.', 'error');
+            }
             dayOrders.forEach(o => {
                 const key = String(o.id);
-                if (checked) bulkLabelSelection.add(key);
+                if (checked && isOrderLabelEligible(o)) bulkLabelSelection.add(key);
                 else bulkLabelSelection.delete(key);
             });
             filterOrdersTable();
@@ -927,21 +1101,41 @@
             }
 
             const dateInput = document.getElementById('daily-label-date');
-            const selectedDate = dateInput?.value || getKolkataDateKey(new Date());
-            if (!selectedDate) {
+            const selectedDate = String(dateInput?.value || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
                 showToast('Please select a valid date.', 'error');
                 return;
             }
 
             const dayOrders = getDailyCandidateOrders(selectedDate);
-            const explicitChecked = dayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
-            const targetOrders = explicitChecked.length > 0 ? explicitChecked : dayOrders;
-
-            if (!targetOrders.length) {
-                showToast(`No orders found for ${selectedDate} (${IST_TIMEZONE}).`, 'error');
+            if (!dayOrders.length) {
+                showToast('No orders found for this date', 'error');
                 return;
             }
 
+            const checkedOnDay = dayOrders.filter(o => bulkLabelSelection.has(String(o.id)));
+            const blockedChecked = checkedOnDay.filter(o => !isOrderLabelEligible(o));
+            if (blockedChecked.length > 0) {
+                showToast(
+                    `Payment confirmation is required: ${blockedChecked.length} selected order(s) are PENDING or unconfirmed and cannot have shipping labels generated.`,
+                    'error'
+                );
+                return;
+            }
+
+            const eligibleChecked = checkedOnDay.filter(isOrderLabelEligible);
+            const eligibleDayOrders = dayOrders.filter(isOrderLabelEligible);
+            const targetOrders = eligibleChecked.length > 0 ? eligibleChecked : eligibleDayOrders;
+
+            if (!targetOrders.length) {
+                showToast(
+                    'Payment confirmation is required: all orders on this date are PENDING, unconfirmed, or legacy PREPAID awaiting review.',
+                    'error'
+                );
+                return;
+            }
+
+            const excludedTotal = dayOrders.length - eligibleDayOrders.length;
             const labels = targetOrders.map(buildShippingLabelData);
             const filename = `PUNERVA_Shipping_Labels_${selectedDate}.pdf`;
             const jsPdfCtor = window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
@@ -960,7 +1154,8 @@
                 }
 
                 doc.save(filename);
-                showToast(`Generated ${filename} with ${labels.length} shipping label(s).`);
+                const skippedNote = excludedTotal > 0 ? ` (${excludedTotal} PENDING/unconfirmed order(s) excluded)` : '';
+                showToast(`Generated ${filename} with ${labels.length} shipping label(s)${skippedNote}.`);
             } catch (err) {
                 console.error('Daily shipping labels PDF generation error:', err);
                 renderPrintFallbackSheet(labels, `PUNERVA_Shipping_Labels_${selectedDate}`);
@@ -991,8 +1186,21 @@
         // =====================================================================
         // 4. SUPABASE AUTH & SERVER-SIDE ADMIN ROLE VERIFICATION
         // =====================================================================
+        const ADMIN_DISPLAY_NAMES = {
+            'punerva.ceo@gmail.com': 'Devansh Garg',
+            'punerva.cfo@gmail.com': 'Naitik Singh',
+            'punerva.hr@gmail.com': 'Aman',
+            'punerva.co1@gmail.com': 'Ayush',
+            'punerva.co2@gmail.com': 'Anubhav'
+        };
+
+        function resolveAdminDisplayName(email) {
+            const normalized = String(email || '').trim().toLowerCase();
+            return ADMIN_DISPLAY_NAMES[normalized] || 'Admin';
+        }
+
         async function fetchAdminMetadata(user) {
-            let displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Admin';
+            const displayName = resolveAdminDisplayName(user.email);
             let roleLabel = 'Admin';
 
             try {
@@ -1002,9 +1210,8 @@
                     .eq('user_id', user.id)
                     .maybeSingle();
 
-                if (!error && data) {
-                    if (data.full_name) displayName = data.full_name;
-                    if (data.role) roleLabel = String(data.role).replace(/_/g, ' ');
+                if (!error && data && data.role) {
+                    roleLabel = String(data.role).replace(/_/g, ' ');
                 }
             } catch (_) {
                 // Optional profile metadata lookup fallback
@@ -1054,7 +1261,7 @@
 
                 const profile = await fetchAdminMetadata(session.user);
                 state.adminProfile = profile;
-                document.getElementById('sidebar-admin-name').textContent = `Welcome ${profile.full_name}`;
+                document.getElementById('sidebar-admin-name').textContent = `Welcome, ${profile.full_name}`;
                 document.getElementById('sidebar-admin-role').textContent = profile.role;
                 showAdminShell();
                 return true;
@@ -1125,11 +1332,11 @@
 
                 const profile = await fetchAdminMetadata(data.session.user);
                 state.adminProfile = profile;
-                document.getElementById('sidebar-admin-name').textContent = `Welcome ${profile.full_name}`;
+                document.getElementById('sidebar-admin-name').textContent = `Welcome, ${profile.full_name}`;
                 document.getElementById('sidebar-admin-role').textContent = profile.role;
                 document.getElementById('admin-password').value = '';
                 showAdminShell();
-                showToast(`Welcome ${profile.full_name}`);
+                showToast(`Welcome, ${profile.full_name}`);
             } catch (err) {
                 try {
                     await sb.auth.signOut();
@@ -1423,7 +1630,10 @@
             const totalRecycling = state.recycling.length;
             const pendingRecycling = state.recycling.filter(r => !r.status || r.status === 'Pending Verification' || r.status === 'Pending').length;
             const totalProducts = state.products.length;
-            const greeting = state.adminProfile?.full_name ? `Welcome ${state.adminProfile.full_name}` : 'Welcome Admin';
+            const resolvedName = state.adminProfile?.email
+                ? resolveAdminDisplayName(state.adminProfile.email)
+                : (state.adminProfile?.full_name || 'Admin');
+            const greeting = `Welcome, ${resolvedName}`;
 
             const kpis = [
                 { label: 'Total Orders', value: totalOrders, icon: 'shopping-bag', accent: 'text-forest-800 bg-sage-100' },
@@ -1669,7 +1879,8 @@
                             <div>
                                 <label for="daily-label-date" class="block text-[10px] font-bold uppercase tracking-wider text-sage-700 mb-1">Order Date (IST)</label>
                                 <input type="date" id="daily-label-date" value="${escapeHtml(defaultIstDate)}"
-                                    onchange="updateDailyLabelSelectionSummary()"
+                                    oninput="handleDailyLabelDateChange()"
+                                    onchange="handleDailyLabelDateChange()"
                                     class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-semibold text-forest-950 focus:outline-none focus:border-forest-700">
                             </div>
                             <div class="pt-4">
@@ -1702,7 +1913,7 @@
                             <option value="Delivered">Delivered</option>
                             <option value="Cancelled">Cancelled</option>
                         </select>
-                        <input type="date" id="order-date-filter" onchange="filterOrdersTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs text-forest-900">
+                        <input type="date" id="order-date-filter" value="${escapeHtml(defaultIstDate)}" onchange="syncTableDateToDailyPicker()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs text-forest-900">
                         <select id="order-sort" onchange="filterOrdersTable()" class="px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-xs font-medium text-forest-900">
                             <option value="newest">Newest First</option>
                             <option value="oldest">Oldest First</option>
@@ -1718,10 +1929,19 @@
             updateDailyLabelSelectionSummary();
         }
 
+        function syncTableDateToDailyPicker() {
+            const tableDate = String(document.getElementById('order-date-filter')?.value || '').trim();
+            const dailyPicker = document.getElementById('daily-label-date');
+            if (dailyPicker && dailyPicker.value !== tableDate) {
+                dailyPicker.value = tableDate;
+            }
+            handleDailyLabelDateChange();
+        }
+
         function filterOrdersTable() {
             const q = (document.getElementById('order-search')?.value || '').toLowerCase();
             const statusFilter = document.getElementById('order-status-filter')?.value || 'ALL';
-            const dateFilter = document.getElementById('order-date-filter')?.value || '';
+            const dateFilter = String(document.getElementById('order-date-filter')?.value || '').trim();
             const sort = document.getElementById('order-sort')?.value || 'newest';
 
             let list = [...state.orders];
@@ -1744,7 +1964,7 @@
 
             const wrapper = document.getElementById('orders-table-wrapper');
             if (!list.length) {
-                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">No orders match the selected filters or are visible under current RLS rules.</div>`;
+                wrapper.innerHTML = `<div class="p-12 text-center text-xs text-sage-700">${dateFilter ? `No orders found for this date (${escapeHtml(dateFilter)}).` : 'No orders match the selected filters or are visible under current RLS rules.'}</div>`;
                 return;
             }
 
@@ -1766,11 +1986,19 @@
                     </thead>
                     <tbody class="divide-y divide-sage-100">
                         ${list.map(o => {
-                            const checkedAttr = bulkLabelSelection.has(String(o.id)) ? 'checked' : '';
+                            const eligible = isOrderLabelEligible(o);
+                            const checkedAttr = eligible && bulkLabelSelection.has(String(o.id)) ? 'checked' : '';
+                            const checkboxDisabledAttr = eligible ? '' : 'disabled title="Payment confirmation required before printing shipping label"';
+                            const labelBtnClasses = eligible
+                                ? 'px-2.5 py-1.5 rounded-lg border border-sage-200 bg-ivory text-forest-900 font-semibold hover:bg-cream transition inline-flex items-center gap-1'
+                                : 'px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50/70 text-red-700 font-semibold opacity-65 cursor-not-allowed inline-flex items-center gap-1';
+                            const labelBtnTitle = eligible
+                                ? 'Print Shipping Label'
+                                : getLabelIneligibilityReason(o);
                             return `
                             <tr class="hover:bg-sage-50/70 transition">
                                 <td class="px-4 py-3.5">
-                                    <input type="checkbox" ${checkedAttr} onchange="toggleOrderBulkSelection('${escapeHtml(o.id)}', this.checked)" aria-label="Select order ${escapeHtml(o.id)} for daily shipping PDF" class="w-3.5 h-3.5 accent-forest-900 rounded">
+                                    <input type="checkbox" ${checkedAttr} ${checkboxDisabledAttr} onchange="toggleOrderBulkSelection('${escapeHtml(o.id)}', this.checked)" aria-label="Select order ${escapeHtml(o.id)} for daily shipping PDF" class="w-3.5 h-3.5 accent-forest-900 rounded disabled:opacity-40 disabled:cursor-not-allowed">
                                 </td>
                                 <td class="px-5 py-3.5 font-mono text-[11px] text-sage-700">${escapeHtml(String(o.id).slice(0, 8))}...</td>
                                 <td class="px-5 py-3.5">
@@ -1779,14 +2007,14 @@
                                 </td>
                                 <td class="px-5 py-3.5 font-bold text-forest-950">${formatCurrency(o.total_amount ?? o.total)}</td>
                                 <td class="px-5 py-3.5">
-                                    <span class="px-2 py-0.5 rounded bg-sage-100 text-sage-700 text-[11px] font-medium">COD / Unpaid</span>
+                                    ${getPaymentModeBadgeHtml(o)}
                                 </td>
                                 <td class="px-5 py-3.5">${getOrderStatusBadge(o.status)}</td>
                                 <td class="px-5 py-3.5 text-sage-700">${formatDate(o.created_at, true)}</td>
                                 <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
-                                    <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-lg border border-sage-200 bg-ivory text-forest-900 font-semibold hover:bg-cream transition inline-flex items-center gap-1" title="Print Shipping Label">
+                                    <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(o.id)}')" class="${labelBtnClasses}" title="${escapeHtml(labelBtnTitle)}">
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                                        <span>Print Shipping Label</span>
+                                        <span>${eligible ? 'Print Shipping Label' : 'Payment Required'}</span>
                                     </button>
                                     <button type="button" onclick="openOrderModal('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-lg bg-forest-900 text-ivory font-semibold hover:bg-forest-800 transition">
                                         Inspect &amp; Update
@@ -1804,6 +2032,9 @@
         function openOrderModal(orderId) {
             const order = state.orders.find(o => String(o.id) === String(orderId));
             if (!order) return;
+
+            const currentPaymentMode = resolveOrderPaymentMode(order);
+            const eligible = isOrderLabelEligible(order);
 
             let itemsHtml = '<p class="text-xs text-sage-700">No itemized JSON array stored on order row.</p>';
             let items = [];
@@ -1872,31 +2103,56 @@
                     <div class="flex justify-between"><span>Subtotal:</span><span class="font-semibold">${formatCurrency(order.subtotal ?? order.total_amount ?? order.total)}</span></div>
                     <div class="flex justify-between"><span>Delivery Charge:</span><span class="font-semibold">${formatCurrency(order.delivery_charge ?? 0)}</span></div>
                     <div class="flex justify-between text-sm font-bold text-forest-950 pt-1.5 border-t border-sage-200">
-                        <span>Total Payable (COD / Unpaid):</span>
+                        <span>Total Payable (${escapeHtml(currentPaymentMode || 'Not Confirmed')}):</span>
                         <span>${formatCurrency(order.total_amount ?? order.total)}</span>
                     </div>
-                    <p class="text-[11px] text-amber-800 pt-1">* No online payment gateway is active. Order totals are locked and immutable.</p>
+                    <p class="text-[11px] text-amber-800 pt-1">* Order totals are locked and immutable.</p>
                 </div>
 
-                <div class="bg-white p-4 rounded-xl border border-sage-200">
-                    <label for="modal-order-status" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Update Fulfillment Status</label>
-                    <select id="modal-order-status" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
-                        ${ORDER_STATUS_OPTIONS.map(opt => {
-                            const isSelected = normalizeOrderStatusKey(order.status) === normalizeOrderStatusKey(opt);
-                            return `<option value="${opt}" ${isSelected ? 'selected' : ''}>${opt}</option>`;
-                        }).join('')}
-                    </select>
-                    <p class="text-[11px] text-sage-700 mt-1.5">Must match the allowed values in the <code class="font-mono">valid_order_status</code> check constraint on <code class="font-mono">public.orders</code>.</p>
+                ${currentPaymentMode === 'PREPAID' ? `
+                    <div class="p-3 rounded-xl bg-slate-100 border border-slate-300 text-xs text-slate-900 flex items-start gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-slate-700 shrink-0 mt-0.5"></i>
+                        <span><strong>Legacy PREPAID Record:</strong> Preserved as <code class="font-mono">PREPAID</code> in database. Review payment receipt and choose <strong>PAID</strong> (if verified) or <strong>COD</strong> / <strong>PENDING</strong> before printing a shipping label.</span>
+                    </div>
+                ` : ''}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-xl border border-sage-200">
+                        <label for="modal-order-status" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Update Fulfillment Status</label>
+                        <select id="modal-order-status" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
+                            ${ORDER_STATUS_OPTIONS.map(opt => {
+                                const isSelected = normalizeOrderStatusKey(order.status) === normalizeOrderStatusKey(opt);
+                                return `<option value="${opt}" ${isSelected ? 'selected' : ''}>${opt}</option>`;
+                            }).join('')}
+                        </select>
+                        <p class="text-[11px] text-sage-700 mt-1.5">Matches <code class="font-mono">valid_order_status</code> on <code class="font-mono">public.orders</code>.</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-sage-200">
+                        <label for="modal-payment-mode" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-2">Payment Status</label>
+                        <select id="modal-payment-mode" class="w-full px-3 py-2 bg-ivory border border-sage-200 rounded-lg text-sm font-semibold text-forest-950">
+                            ${currentPaymentMode === '' ? `<option value="" selected disabled>Select Payment Status (Currently Unconfirmed)</option>` : ''}
+                            ${currentPaymentMode === 'PREPAID' ? `<option value="PREPAID" selected disabled>PREPAID (Legacy — Choose COD, PAID, or PENDING)</option>` : ''}
+                            <option value="COD" ${currentPaymentMode === 'COD' ? 'selected' : ''}>COD</option>
+                            <option value="PAID" ${currentPaymentMode === 'PAID' ? 'selected' : ''}>PAID</option>
+                            <option value="PENDING" ${currentPaymentMode === 'PENDING' ? 'selected' : ''}>PENDING</option>
+                        </select>
+                        <p class="text-[11px] text-sage-700 mt-1.5">Labels print only for <code class="font-mono">COD</code> or <code class="font-mono">PAID</code>. <code class="font-mono">PENDING</code> blocks shipping labels.</p>
+                    </div>
                 </div>
             `;
 
+            const modalLabelBtnClass = eligible
+                ? 'mr-auto px-4 py-2 rounded-lg border border-forest-800/30 bg-sage-100 text-forest-950 text-xs font-semibold hover:bg-sage-200 inline-flex items-center gap-1.5'
+                : 'mr-auto px-4 py-2 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold opacity-70 cursor-not-allowed inline-flex items-center gap-1.5';
+
             document.getElementById('modal-footer').innerHTML = `
-                <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(order.id)}')" class="mr-auto px-4 py-2 rounded-lg border border-forest-800/30 bg-sage-100 text-forest-950 text-xs font-semibold hover:bg-sage-200 inline-flex items-center gap-1.5">
+                <button type="button" onclick="generateIndividualShippingLabel('${escapeHtml(order.id)}')" class="${modalLabelBtnClass}" title="${escapeHtml(eligible ? 'Print Shipping Label' : getLabelIneligibilityReason(order))}">
                     <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    <span>Print Shipping Label</span>
+                    <span>${eligible ? 'Print Shipping Label' : 'Label Blocked (Payment Required)'}</span>
                 </button>
                 <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-sage-200 text-xs font-semibold text-forest-900 hover:bg-sage-100">Cancel</button>
-                <button type="button" id="save-order-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Confirm & Save Status</button>
+                <button type="button" id="save-order-btn" class="px-4 py-2 rounded-lg bg-forest-900 text-ivory text-xs font-semibold hover:bg-forest-800">Confirm & Save Changes</button>
             `;
             document.getElementById('save-order-btn').onclick = () => saveOrderStatus(order.id);
             openModal();
@@ -1904,6 +2160,7 @@
 
         async function saveOrderStatus(orderId) {
             const statusSelect = document.getElementById('modal-order-status');
+            const paymentSelect = document.getElementById('modal-payment-mode');
             const btn = document.getElementById('save-order-btn');
             if (!statusSelect || !btn) return;
 
@@ -1912,6 +2169,14 @@
                 showToast('Invalid order status selected.', 'error');
                 return;
             }
+
+            const allowedSelectableModes = ['COD', 'PAID', 'PENDING'];
+            const selectedPaymentMode = paymentSelect ? paymentSelect.value : '';
+            const existingOrder = state.orders.find(o => String(o.id) === String(orderId)) || null;
+            const currentPaymentMode = existingOrder ? resolveOrderPaymentMode(existingOrder) : '';
+            const currentStatusKey = existingOrder ? normalizeOrderStatusKey(existingOrder.status) : '';
+            const statusChanged = !existingOrder || normalizeOrderStatusKey(selectedLabel) !== currentStatusKey;
+            const paymentChanged = allowedSelectableModes.includes(selectedPaymentMode) && selectedPaymentMode !== currentPaymentMode;
 
             const dbStatusValue = resolveDatabaseOrderStatus(selectedLabel);
 
@@ -1924,34 +2189,58 @@
                     throw new Error('Unauthorized: Active admin session required to update orders.');
                 }
 
-                const { data: rpcResult, error: rpcError } = await sb.rpc('admin_update_order_status', {
-                    p_order_id: orderId,
-                    p_new_status: dbStatusValue
-                });
+                let confirmedStatus = selectedLabel;
+                if (statusChanged) {
+                    const { data: rpcResult, error: rpcError } = await sb.rpc('admin_update_order_status', {
+                        p_order_id: orderId,
+                        p_new_status: dbStatusValue
+                    });
 
-                if (rpcError) {
-                    if (String(rpcError.message || '').includes('valid_order_status')) {
-                        throw new Error(
-                            `Database constraint "valid_order_status" rejected "${dbStatusValue}". ` +
-                            `Check pg_get_constraintdef for valid_order_status in Supabase SQL Editor and align allowed values.`
-                        );
+                    if (rpcError) {
+                        if (String(rpcError.message || '').includes('valid_order_status')) {
+                            throw new Error(
+                                `Database constraint "valid_order_status" rejected "${dbStatusValue}". ` +
+                                `Check pg_get_constraintdef for valid_order_status in Supabase SQL Editor and align allowed values.`
+                            );
+                        }
+                        throw new Error(rpcError.message || 'RPC admin_update_order_status failed.');
                     }
-                    throw new Error(rpcError.message || 'RPC admin_update_order_status failed.');
+
+                    if (rpcResult && rpcResult.success === false) {
+                        throw new Error(rpcResult.error || 'Order status update was rejected by the database.');
+                    }
+
+                    confirmedStatus = rpcResult?.status || selectedLabel;
                 }
 
-                if (rpcResult && rpcResult.success === false) {
-                    throw new Error(rpcResult.error || 'Order status update was rejected by the database.');
+                if (paymentChanged && existingOrder) {
+                    const { data: payRpcResult, error: payRpcError } = await sb.rpc('admin_update_order_payment_mode', {
+                        p_order_id: orderId,
+                        p_payment_mode: selectedPaymentMode
+                    });
+
+                    if (payRpcError) {
+                        throw new Error(`Payment mode update failed: ${payRpcError.message}`);
+                    }
+
+                    if (payRpcResult && payRpcResult.success === false) {
+                        throw new Error(payRpcResult.error || 'Payment mode update was rejected by the database.');
+                    }
                 }
 
-                const confirmedStatus = rpcResult?.status || selectedLabel;
-                showToast(`Order status updated to "${confirmedStatus}"`);
+                const summaryParts = [];
+                if (statusChanged) summaryParts.push(`status "${confirmedStatus}"`);
+                if (paymentChanged) {
+                    summaryParts.push(`payment status "${selectedPaymentMode}"`);
+                }
+                showToast(summaryParts.length ? `Saved ${summaryParts.join(' & ')} to database.` : 'No changes to save.');
                 closeModal();
                 await loadAllDataAndRender();
             } catch (err) {
-                console.error('Order status update error:', err);
-                showToast(err.message || 'Failed to update order status', 'error');
+                console.error('Order update error:', err);
+                showToast(err.message || 'Failed to update order', 'error');
                 btn.disabled = false;
-                btn.textContent = 'Confirm & Save Status';
+                btn.textContent = 'Confirm & Save Changes';
             }
         }
 
@@ -2793,15 +3082,16 @@
         // =====================================================================
         function renderSettingsView(container) {
             const p = state.adminProfile || {};
+            const displayName = p.email ? resolveAdminDisplayName(p.email) : (p.full_name || 'Admin');
             container.innerHTML = `
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="bg-white p-6 rounded-2xl border border-sage-200 shadow-xs space-y-4">
                         <div class="flex items-center gap-3 border-b border-sage-100 pb-4">
                             <div class="w-10 h-10 rounded-full bg-forest-900 text-gold-400 flex items-center justify-center font-bold">
-                                ${escapeHtml((p.full_name || 'A')[0].toUpperCase())}
+                                ${escapeHtml((displayName || 'A')[0].toUpperCase())}
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold text-forest-950">Welcome ${escapeHtml(p.full_name || 'Administrator')}</h3>
+                                <h3 class="text-sm font-bold text-forest-950">Welcome, ${escapeHtml(displayName)}</h3>
                                 <p class="text-xs text-sage-700">${escapeHtml(p.email || '')}</p>
                             </div>
                         </div>
