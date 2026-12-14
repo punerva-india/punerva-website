@@ -1154,6 +1154,26 @@
             </div>
           </div>
 
+          <div>
+            <span class="block text-xs font-semibold mb-2">Payment Method *</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-beige cursor-pointer hover:border-forest transition-colors">
+                <input type="radio" name="co-payment-mode" value="COD" checked required class="mt-0.5 accent-[#173D2C]" />
+                <div>
+                  <span class="block text-xs font-semibold text-forest">Cash on Delivery (COD)</span>
+                  <span class="block text-[11px] text-charcoal/65">Pay in cash when your order arrives.</span>
+                </div>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-beige cursor-pointer hover:border-forest transition-colors">
+                <input type="radio" name="co-payment-mode" value="PENDING" required class="mt-0.5 accent-[#173D2C]" />
+                <div>
+                  <span class="block text-xs font-semibold text-forest">Pay Online</span>
+                  <span class="block text-[11px] text-charcoal/65">Payment link shared on WhatsApp within 24 hours.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <div id="co-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
 
           <button type="submit" id="co-submit-btn" class="w-full btn-primary py-3.5 rounded-full text-sm font-semibold">
@@ -1168,7 +1188,7 @@
         </div>
         <h3 class="font-serif text-3xl font-semibold text-forest">Order Placed!</h3>
         <p id="co-order-id-text" class="text-sm font-semibold text-gold"></p>
-        <p class="text-sm text-charcoal/75 max-w-md mx-auto">
+        <p id="co-success-msg" class="text-sm text-charcoal/75 max-w-md mx-auto">
           Thank you for choosing PUNERVA. Your order is saved safely in our database and visible in My Account.
         </p>
         <button type="button" onclick="closeCheckoutModal()" class="btn-primary px-7 py-3 rounded-full text-sm font-semibold">
@@ -2277,6 +2297,13 @@
         return;
       }
 
+      const selectedPayment = document.querySelector('input[name="co-payment-mode"]:checked');
+      const p_payment_mode = selectedPayment ? selectedPayment.value : '';
+      if (p_payment_mode !== 'COD' && p_payment_mode !== 'PENDING') {
+        showCheckoutError('Please select a valid payment method.');
+        return;
+      }
+
       const p_items = state.cart
         .filter(ci => ci && ci.productId && Number(ci.qty) > 0)
         .map(ci => ({ productId: ci.productId, qty: Number(ci.qty) }));
@@ -2307,7 +2334,8 @@
           p_phone: document.getElementById('co-phone').value.trim(),
           p_address: document.getElementById('co-address').value.trim(),
           p_pin: document.getElementById('co-pin').value.trim(),
-          p_items
+          p_items,
+          p_payment_mode
         };
 
         const { data, error } = await supabaseClient.rpc('place_order', rpcPayload);
@@ -2328,9 +2356,17 @@
         updateCartUI();
 
         document.getElementById('checkout-form').reset();
+        const defaultCod = document.querySelector('input[name="co-payment-mode"][value="COD"]');
+        if (defaultCod) defaultCod.checked = true;
         document.getElementById('co-order-id-text').textContent = orderUuid
           ? `Order ID: ${orderUuid}`
           : 'Order Confirmed';
+        const successMsgEl = document.getElementById('co-success-msg');
+        if (successMsgEl) {
+          successMsgEl.textContent = p_payment_mode === 'PENDING'
+            ? 'Your order has been placed successfully. Payment instructions will be shared with you on WhatsApp within 24 hours.'
+            : 'Thank you for choosing PUNERVA. Your order is saved safely in our database and visible in My Account.';
+        }
         document.getElementById('checkout-form-view').classList.add('hidden');
         document.getElementById('checkout-success-view').classList.remove('hidden');
         showToast(orderUuid ? `Order ${orderUuid} placed!` : 'Order placed successfully!');
