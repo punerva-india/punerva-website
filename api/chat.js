@@ -117,11 +117,18 @@ module.exports = async function handler(req, res) {
     }
 
     if (!geminiRes.ok) {
-      return res.status(502).json({
-        error: 'Unable to reach PUNERVA Assistant right now. Please try again in a moment.'
-      });
-    }
+  const errorDetails = await geminiRes.text();
 
+  console.error(
+    'Gemini API Error:',
+    geminiRes.status,
+    errorDetails
+  );
+
+  return res.status(502).json({
+    error: 'Unable to reach PUNERVA Assistant right now. Please try again in a moment.'
+  });
+}
     const data = await geminiRes.json();
     const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
     const parts = candidate && candidate.content && Array.isArray(candidate.content.parts)
