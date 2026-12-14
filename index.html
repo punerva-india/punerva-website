@@ -1232,7 +1232,12 @@
     ) {
       supabaseClient = window.supabase.createClient(
         DB_CONFIG.supabaseUrl,
-        DB_CONFIG.supabaseAnonKey
+        DB_CONFIG.supabaseAnonKey,
+        {
+          auth: {
+            storageKey: 'punerva-customer-auth'
+          }
+        }
       );
     }
 
