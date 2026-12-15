@@ -108,7 +108,7 @@
 <body class="antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed bottom-24 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- STICKY NAVIGATION -->
   <header id="main-header" class="sticky top-0 z-40 glass-nav border-b border-beige/70 transition-shadow">
@@ -688,7 +688,7 @@
                 Don't Waste Your Offerings. Give Them a Second Life.
               </h1>
               <p class="text-charcoal/80 text-base leading-relaxed">
-                Our floral recycling initiative invites households and devotees to return eligible, usable puja flower waste via Delivery instead of discarding it.
+                Our floral recycling initiative invites households and devotees to return eligible, usable puja flower waste to participating collection shops instead of discarding it.
               </p>
             </div>
 
@@ -701,7 +701,7 @@
                   <p class="text-xs font-semibold uppercase tracking-wider text-gold">Reward Model</p>
                   <p id="recycle-reward-rule-text" class="font-serif text-xl sm:text-2xl font-semibold text-forest mt-0.5"></p>
                   <p class="text-xs text-charcoal/70 mt-1">
-                    Subject to physical verification of floral waste upon delivery and reward stock availability.
+                    Subject to physical verification at participating shops and reward stock availability.
                   </p>
                 </div>
               </div>
@@ -718,13 +718,13 @@
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">2</span>
-                <h2 class="font-serif text-xl font-semibold text-forest">Send via Delivery</h2>
-                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Submit your request and send your eligible floral waste via Delivery.</p>
+                <h2 class="font-serif text-xl font-semibold text-forest">Bring to a Collection Point</h2>
+                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Drop off your eligible floral waste at any participating PUNERVA collection shop listed below.</p>
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">3</span>
                 <h2 class="font-serif text-xl font-semibold text-forest">Weighed &amp; Verified</h2>
-                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Our team weighs your flowers upon delivery, checks eligibility, and records your submission for verification.</p>
+                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">The collection partner weighs your flowers, checks eligibility, and records your submission for verification.</p>
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">4</span>
@@ -733,6 +733,10 @@
               </div>
             </div>
 
+            <div class="space-y-3">
+              <h2 class="font-serif text-2xl font-semibold text-forest">Participating Collection Points</h2>
+              <div id="collection-points-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
           </div>
 
           <div id="recycle-form-card" class="lg:col-span-5 soft-card rounded-3xl p-6 sm:p-8 bg-cream/60 border border-beige">
@@ -767,14 +771,12 @@
               </div>
 
               <div>
-                <label for="rec-point" class="block text-xs font-semibold text-charcoal/80 mb-1">Collection Option *</label>
-                <select id="rec-point" required class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest">
-                  <option value="Delivery">Delivery</option>
-                </select>
+                <label for="rec-point" class="block text-xs font-semibold text-charcoal/80 mb-1">Preferred Collection Point *</label>
+                <select id="rec-point" required class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest"></select>
               </div>
 
               <div class="p-3 rounded-xl bg-white/80 border border-beige/80 text-[11px] text-charcoal/70 leading-relaxed">
-                <strong>Note:</strong> Programme is subject to availability and physical verification of clean, non-plastic floral waste upon delivery.
+                <strong>Note:</strong> Programme is subject to availability and physical verification of clean, non-plastic floral waste at the collection point.
               </div>
 
               <div id="rec-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
@@ -806,7 +808,7 @@
               <span class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Get in Touch</span>
               <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-forest">Connect With PUNERVA</h1>
               <p class="text-sm sm:text-base text-charcoal/75 leading-relaxed">
-                Interested in partnering with us, placing a festive bulk order, or evaluating PUNERVA? Reach out directly.
+                Interested in partnering as a temple or collection shop, placing a festive bulk order, or evaluating PUNERVA? Reach out directly.
               </p>
             </div>
 
@@ -816,6 +818,13 @@
                 <div>
                   <p class="text-xs text-charcoal/60">Email</p>
                   <p id="contact-email-display" class="font-medium text-forest"></p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <i data-lucide="phone" class="w-4 h-4 text-forest mt-0.5 shrink-0"></i>
+                <div>
+                  <p class="text-xs text-charcoal/60">Phone</p>
+                  <p id="contact-phone-display" class="font-medium text-forest"></p>
                 </div>
               </div>
               <div class="flex items-start gap-3">
@@ -945,7 +954,9 @@
         <div>
           <h4 class="font-serif text-lg font-semibold text-white mb-3">Social Media</h4>
           <div class="flex flex-wrap gap-2.5 mb-4">
-            <a id="social-instagram" href="https://www.instagram.com/punerva.india?jplx=MWhsemwyNzJyM2J4bw==ki" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Instagram</a>
+            <a id="social-instagram" href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Instagram</a>
+            <a id="social-facebook" href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Facebook</a>
+            <a id="social-youtube" href="https://youtube.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">YouTube</a>
           </div>
           <p class="text-xs text-cream/65">Account data is encrypted with salted SHA-256 hashing.</p>
         </div>
@@ -1143,6 +1154,22 @@
             </div>
           </div>
 
+          <div class="p-4 rounded-2xl bg-white border border-beige space-y-3">
+            <div>
+              <label for="co-coupon-code" class="block text-xs font-semibold mb-1.5">Have a coupon code?</label>
+              <div class="flex gap-2">
+                <input id="co-coupon-code" type="text" maxlength="40" autocomplete="off" placeholder="Enter coupon code" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-cream border border-beige text-sm uppercase focus:outline-none focus:border-forest" />
+                <button type="button" id="co-apply-coupon-btn" onclick="applyCheckoutCoupon()" class="px-5 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forest/90">Apply</button>
+                <button type="button" id="co-remove-coupon-btn" onclick="removeCheckoutCoupon()" class="hidden px-4 py-2.5 rounded-xl border border-beige text-xs font-semibold text-charcoal hover:border-red-300">Remove</button>
+              </div>
+              <p id="co-coupon-message" class="hidden mt-2 text-xs font-medium" aria-live="polite"></p>
+            </div>
+            <div id="co-coupon-discount-row" class="hidden flex justify-between text-xs font-semibold text-forest border-t border-beige pt-2">
+              <span>Coupon Discount</span>
+              <span id="co-coupon-discount">−₹0</span>
+            </div>
+          </div>
+
           <div>
             <span class="block text-xs font-semibold mb-2">Payment Method *</span>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1196,92 +1223,6 @@
       <h3 id="policy-title" class="font-serif text-3xl font-semibold text-forest mb-4">Policy</h3>
       <div id="policy-content" class="text-sm text-charcoal/80 space-y-3 leading-relaxed"></div>
     </div>
-  </div>
-
-  <!-- ==================== AI CUSTOMER SUPPORT CHATBOT ==================== -->
-  <button
-    type="button"
-    id="punerva-chat-toggle"
-    onclick="toggleChatWindow()"
-    aria-label="Open PUNERVA Assistant chat"
-    aria-expanded="false"
-    aria-controls="punerva-chat-window"
-    class="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-forest text-cream border border-gold/45 shadow-xl hover:bg-[#112e21] transition-all focus:outline-none focus:ring-2 focus:ring-gold"
-  >
-    <span class="w-7 h-7 rounded-full bg-gold/20 text-gold flex items-center justify-center shrink-0">
-      <i data-lucide="message-square" class="w-4 h-4"></i>
-    </span>
-    <span class="text-xs sm:text-sm font-semibold tracking-wide">PUNERVA Assistant</span>
-  </button>
-
-  <div
-    id="punerva-chat-window"
-    role="dialog"
-    aria-label="PUNERVA Assistant"
-    class="hidden fixed inset-x-3 bottom-20 sm:inset-x-auto sm:right-5 sm:bottom-20 sm:w-96 z-50 rounded-3xl bg-cream border border-beige shadow-2xl overflow-hidden flex flex-col max-h-[75vh] sm:max-h-[540px]"
-  >
-    <!-- Chat Header -->
-    <div class="bg-forest text-cream px-5 py-4 flex items-center justify-between gap-3 border-b border-gold/25 shrink-0">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="w-9 h-9 rounded-full bg-gold/20 text-gold flex items-center justify-center shrink-0 border border-gold/30">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-        </span>
-        <div class="min-w-0">
-          <h3 class="font-serif text-lg font-semibold leading-tight text-cream truncate">PUNERVA Assistant</h3>
-          <p class="text-[11px] text-cream/75 truncate">Dhoop, Recycling &amp; Order Guidance</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onclick="toggleChatWindow(false)"
-        aria-label="Close chat"
-        class="w-8 h-8 rounded-full bg-white/10 text-cream hover:bg-gold hover:text-charcoal flex items-center justify-center transition-colors shrink-0"
-      >
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-
-    <!-- Chat Messages -->
-    <div id="punerva-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-cream/70">
-      <div class="flex items-start gap-2.5">
-        <span class="w-7 h-7 rounded-full bg-forest text-gold flex items-center justify-center shrink-0 mt-0.5 text-xs font-serif font-bold">P</span>
-        <div class="max-w-[82%] rounded-2xl rounded-tl-sm bg-white border border-beige/80 px-3.5 py-2.5 text-xs sm:text-sm text-charcoal shadow-sm leading-relaxed">
-          Hi! Welcome to PUNERVA. How can I help you today?
-        </div>
-      </div>
-    </div>
-
-    <!-- Loading Indicator -->
-    <div id="punerva-chat-loading" class="hidden px-4 pb-2 bg-cream/70 shrink-0">
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-beige/80 text-xs text-forest font-medium shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-gold animate-pulse"></span>
-        <span>PUNERVA Assistant is typing...</span>
-      </div>
-    </div>
-
-    <!-- Error Banner -->
-    <div id="punerva-chat-error" class="hidden mx-4 mb-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium shrink-0"></div>
-
-    <!-- Input Form -->
-    <form id="punerva-chat-form" onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-beige/80 flex items-center gap-2 shrink-0">
-      <input
-        id="punerva-chat-input"
-        type="text"
-        maxlength="500"
-        autocomplete="off"
-        placeholder="Ask about products, recycling, delivery..."
-        aria-label="Message PUNERVA Assistant"
-        class="flex-1 px-3.5 py-2.5 rounded-full bg-cream/60 border border-beige text-xs sm:text-sm text-charcoal placeholder:text-charcoal/50 focus:outline-none focus:border-forest"
-      />
-      <button
-        type="submit"
-        id="punerva-chat-send-btn"
-        aria-label="Send message"
-        class="btn-primary w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-      >
-        <i data-lucide="send" class="w-4 h-4"></i>
-      </button>
-    </form>
   </div>
 
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
@@ -1378,7 +1319,9 @@
       orders: [],
       recyclingRequests: [],
       collectionPoints: [
-        { id: 'cp-delivery', name: 'Delivery', area: 'Delivery', active: true }
+        { id: 'cp-1', name: 'PUNERVA Partner Counter — Central Market', area: 'New Delhi', active: true },
+        { id: 'cp-2', name: 'Shanti Puja Samagri & Eco Point', area: 'East Delhi', active: true },
+        { id: 'cp-3', name: 'Green Temple Drop-Off Desk', area: 'Noida Sector 18', active: true }
       ],
       rewardConfig: {
         requiredGrams: 50,
@@ -1394,9 +1337,12 @@
       impactMode: 'live',
       settings: {
         email: 'hello@punerva.in',
+        phone: '+91 98765 43210',
         whatsapp: '919876543210',
         address: 'New Delhi, India',
-        instagram: 'https://www.instagram.com/punerva.india?jplx=MWhsemwyNzJyM2J4bw==ki',
+        instagram: 'https://instagram.com',
+        facebook: 'https://facebook.com',
+        youtube: 'https://youtube.com',
         deliveryFee: 49,
         freeDeliveryAbove: 499
       },
@@ -2312,6 +2258,96 @@
     }
 
     let isPlacingOrder = false;
+    let appliedCouponCode = '';
+    let appliedCouponPreview = null;
+
+    function getCheckoutItemsPayload() {
+      return state.cart
+        .filter(ci => ci && ci.productId && Number(ci.qty) > 0)
+        .map(ci => ({ productId: ci.productId, qty: Number(ci.qty) }));
+    }
+
+    function setCouponMessage(message, isSuccess = false) {
+      const el = document.getElementById('co-coupon-message');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden', 'text-red-700', 'text-forest');
+      el.classList.add(isSuccess ? 'text-forest' : 'text-red-700');
+    }
+
+    function clearCouponMessage() {
+      const el = document.getElementById('co-coupon-message');
+      if (el) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        el.classList.remove('text-red-700', 'text-forest');
+      }
+    }
+
+    function renderCheckoutCouponTotals() {
+      const totals = computeCartTotals();
+      const discount = appliedCouponPreview ? Number(appliedCouponPreview.discount || 0) : 0;
+      const finalTotal = appliedCouponPreview ? Number(appliedCouponPreview.total) : totals.total;
+      const totalEl = document.getElementById('co-summary-total');
+      if (totalEl) totalEl.textContent = `₹${finalTotal.toLocaleString('en-IN')}`;
+      const discountRow = document.getElementById('co-coupon-discount-row');
+      const discountEl = document.getElementById('co-coupon-discount');
+      if (discountRow) discountRow.classList.toggle('hidden', !appliedCouponPreview);
+      if (discountEl) discountEl.textContent = `−₹${discount.toLocaleString('en-IN')}`;
+      const applyBtn = document.getElementById('co-apply-coupon-btn');
+      const removeBtn = document.getElementById('co-remove-coupon-btn');
+      if (applyBtn) applyBtn.classList.toggle('hidden', !!appliedCouponCode);
+      if (removeBtn) removeBtn.classList.toggle('hidden', !appliedCouponCode);
+      const input = document.getElementById('co-coupon-code');
+      if (input) input.disabled = !!appliedCouponCode;
+    }
+
+    async function applyCheckoutCoupon() {
+      if (!supabaseClient) {
+        setCouponMessage('Coupon service is unavailable. Please try again later.');
+        return;
+      }
+      const input = document.getElementById('co-coupon-code');
+      const code = input ? input.value.trim().toUpperCase() : '';
+      if (!code) {
+        setCouponMessage('Please enter a coupon code.');
+        return;
+      }
+      const btn = document.getElementById('co-apply-coupon-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+      clearCouponMessage();
+      try {
+        const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+        if (sessionErr || !sessionData?.session) throw new Error('Please sign in again to apply a coupon.');
+        const { data, error } = await supabaseClient.rpc('preview_coupon', {
+          p_items: getCheckoutItemsPayload(),
+          p_coupon_code: code
+        });
+        if (error) throw error;
+        const preview = Array.isArray(data) ? data[0] : data;
+        if (!preview || preview.valid !== true) throw new Error('This coupon could not be validated.');
+        appliedCouponCode = preview.coupon_code || code;
+        appliedCouponPreview = preview;
+        renderCheckoutCouponTotals();
+        setCouponMessage(`Coupon ${appliedCouponCode} applied successfully!`, true);
+      } catch (err) {
+        appliedCouponCode = '';
+        appliedCouponPreview = null;
+        renderCheckoutCouponTotals();
+        setCouponMessage(err?.message || 'Unable to apply this coupon.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Apply'; }
+      }
+    }
+
+    function removeCheckoutCoupon() {
+      appliedCouponCode = '';
+      appliedCouponPreview = null;
+      const input = document.getElementById('co-coupon-code');
+      if (input) { input.value = ''; input.disabled = false; }
+      clearCouponMessage();
+      renderCheckoutCouponTotals();
+    }
 
     function showCheckoutError(msg) {
       const box = document.getElementById('co-error-box');
@@ -2379,9 +2415,7 @@
         return;
       }
 
-      const p_items = state.cart
-        .filter(ci => ci && ci.productId && Number(ci.qty) > 0)
-        .map(ci => ({ productId: ci.productId, qty: Number(ci.qty) }));
+      const p_items = getCheckoutItemsPayload();
       if (p_items.length === 0) return;
 
       const submitBtn = document.getElementById('co-submit-btn');
@@ -2410,7 +2444,8 @@
           p_address: document.getElementById('co-address').value.trim(),
           p_pin: document.getElementById('co-pin').value.trim(),
           p_items,
-          p_payment_mode
+          p_payment_mode,
+          p_coupon_code: appliedCouponCode || null
         };
 
         const { data, error } = await supabaseClient.rpc('place_order', rpcPayload);
@@ -2431,6 +2466,10 @@
         updateCartUI();
 
         document.getElementById('checkout-form').reset();
+        appliedCouponCode = '';
+        appliedCouponPreview = null;
+        clearCouponMessage();
+        renderCheckoutCouponTotals();
         const defaultCod = document.querySelector('input[name="co-payment-mode"][value="COD"]');
         if (defaultCod) defaultCod.checked = true;
         document.getElementById('co-order-id-text').textContent = orderUuid
@@ -2468,10 +2507,24 @@
       document.getElementById('recycle-reward-rule-text').textContent =
         `Return ${state.rewardConfig.requiredGrams}g of eligible flower waste → Receive ${state.rewardConfig.rewardLabel}`;
 
+      const activePoints = state.collectionPoints.filter(cp => cp.active);
+      const cpList = document.getElementById('collection-points-list');
+      cpList.innerHTML = activePoints.map(cp => `
+        <div class="p-3.5 rounded-xl bg-cream/60 border border-beige/80 flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-forest/10 text-forest flex items-center justify-center shrink-0">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <p class="text-xs font-semibold text-forest">${escapeHtml(cp.name)}</p>
+            <p class="text-[11px] text-charcoal/65">${escapeHtml(cp.area)}</p>
+          </div>
+        </div>
+      `).join('');
+
       const select = document.getElementById('rec-point');
-      if (select) {
-        select.innerHTML = '<option value="Delivery">Delivery</option>';
-      }
+      select.innerHTML = activePoints.map(cp =>
+        `<option value="${escapeHtml(cp.name)}">${escapeHtml(cp.name)} (${escapeHtml(cp.area)})</option>`
+      ).join('');
       lucide.createIcons();
     }
 
@@ -2555,7 +2608,7 @@
 
         const box = document.getElementById('recycle-confirmation');
         const msg = document.getElementById('recycle-conf-msg');
-        msg.textContent = `Status: Pending Verification. Your ${collection_point} recycling request for approx. ${qty_grams}g of clean flowers has been recorded for weighing & verification. Rewards are subject to verification and availability.`;
+        msg.textContent = `Status: Pending Verification. Please bring approx. ${qty_grams}g of clean flowers to ${collection_point} for physical weighing & verification at the shop. Rewards are subject to verification and availability.`;
         box.classList.remove('hidden');
         showToast('Recycling request submitted (Pending Verification).');
       } catch (err) {
@@ -2667,11 +2720,11 @@
     const FAQS = [
       {
         q: 'How does PUNERVA source flowers for its dhoop products?',
-        a: 'We gather discarded puja flowers from temples and households via our Recycle & Earn Delivery programme after rituals conclude.'
+        a: 'We partner with local temples, households, and participating Recycle & Earn collection shops to gather discarded puja flowers after rituals conclude.'
       },
       {
         q: 'How does the Recycle & Earn programme work?',
-        a: 'Collect clean, non-plastic puja flowers at home, submit a Recycle & Earn request with Delivery, and receive an eligible PUNERVA dhoop reward pack once weighed and verified (subject to verification and availability).'
+        a: 'Collect clean, non-plastic puja flowers at home, bring them to a participating collection point for weighing and verification, and receive an eligible PUNERVA dhoop reward pack (subject to verification and availability).'
       },
       {
         q: 'How is my account and password kept safe?',
@@ -2858,9 +2911,12 @@
 
     function applyBrandSettings() {
       document.getElementById('contact-email-display').textContent = state.settings.email;
+      document.getElementById('contact-phone-display').textContent = state.settings.phone;
       document.getElementById('contact-address-display').textContent = state.settings.address;
       document.getElementById('whatsapp-link').href = `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}`;
       document.getElementById('social-instagram').href = state.settings.instagram;
+      document.getElementById('social-facebook').href = state.settings.facebook;
+      document.getElementById('social-youtube').href = state.settings.youtube;
     }
 
     const POLICIES = {
@@ -2905,8 +2961,7 @@
           orders: [],
           recyclingRequests: [],
           currentUser: null,
-          collectionPoints: DEFAULT_STATE.collectionPoints,
-          settings: { ...DEFAULT_STATE.settings, ...(dbData.settings || {}), instagram: DEFAULT_STATE.settings.instagram },
+          settings: { ...DEFAULT_STATE.settings, ...(dbData.settings || {}) },
           rewardConfig: { ...DEFAULT_STATE.rewardConfig, ...(dbData.rewardConfig || {}) },
           impactVerified: { ...DEFAULT_STATE.impactVerified, ...(dbData.impactVerified || {}) }
         };
@@ -2969,130 +3024,6 @@
     });
 
     window.addEventListener('DOMContentLoaded', initApp);
-    // ==================== AI CUSTOMER SUPPORT CHATBOT ====================
-    const CHAT_MAX_LEN = 500;
-    const chatHistory = [];
-    let isChatOpen = false;
-    let isChatLoading = false;
-
-    function toggleChatWindow(forceState) {
-      const win = document.getElementById('punerva-chat-window');
-      const toggleBtn = document.getElementById('punerva-chat-toggle');
-      if (!win || !toggleBtn) return;
-
-      isChatOpen = typeof forceState === 'boolean' ? forceState : !isChatOpen;
-      win.classList.toggle('hidden', !isChatOpen);
-      toggleBtn.setAttribute('aria-expanded', isChatOpen ? 'true' : 'false');
-
-      if (isChatOpen) {
-        if (window.lucide) lucide.createIcons();
-        const input = document.getElementById('punerva-chat-input');
-        if (input) setTimeout(() => input.focus(), 50);
-      }
-    }
-
-    function showChatError(msg) {
-      const errEl = document.getElementById('punerva-chat-error');
-      if (!errEl) return;
-      errEl.textContent = msg;
-      errEl.classList.remove('hidden');
-    }
-
-    function hideChatError() {
-      const errEl = document.getElementById('punerva-chat-error');
-      if (errEl) errEl.classList.add('hidden');
-    }
-
-    function appendChatMessage(role, text) {
-      const container = document.getElementById('punerva-chat-messages');
-      if (!container) return;
-
-      const wrapper = document.createElement('div');
-      const safeText = escapeHtml(text).replace(/\n/g, '<br />');
-
-      if (role === 'user') {
-        wrapper.className = 'flex justify-end';
-        wrapper.innerHTML = `<div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-forest text-cream px-3.5 py-2.5 text-xs sm:text-sm shadow-sm leading-relaxed">${safeText}</div>`;
-      } else {
-        wrapper.className = 'flex items-start gap-2.5';
-        wrapper.innerHTML = `
-          <span class="w-7 h-7 rounded-full bg-forest text-gold flex items-center justify-center shrink-0 mt-0.5 text-xs font-serif font-bold">P</span>
-          <div class="max-w-[82%] rounded-2xl rounded-tl-sm bg-white border border-beige/80 px-3.5 py-2.5 text-xs sm:text-sm text-charcoal shadow-sm leading-relaxed">${safeText}</div>
-        `;
-      }
-
-      container.appendChild(wrapper);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    async function handleChatSubmit(e) {
-      e.preventDefault();
-      if (isChatLoading) return;
-      hideChatError();
-
-      const input = document.getElementById('punerva-chat-input');
-      const sendBtn = document.getElementById('punerva-chat-send-btn');
-      const loadingEl = document.getElementById('punerva-chat-loading');
-      if (!input) return;
-
-      const message = input.value.trim();
-      if (!message) return;
-
-      if (message.length > CHAT_MAX_LEN) {
-        showChatError(`Please keep your message under ${CHAT_MAX_LEN} characters.`);
-        return;
-      }
-
-      appendChatMessage('user', message);
-      input.value = '';
-
-      isChatLoading = true;
-      if (sendBtn) {
-        sendBtn.disabled = true;
-        sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
-      }
-      if (loadingEl) loadingEl.classList.remove('hidden');
-
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message,
-            history: chatHistory.slice(-10)
-          })
-        });
-
-        let data = {};
-        try {
-          data = await res.json();
-        } catch (parseErr) {}
-
-        if (!res.ok || !data.reply) {
-          const errMsg = (data && data.error) || 'Unable to get a response right now. Please try again.';
-          showChatError(errMsg);
-          return;
-        }
-
-        chatHistory.push({ role: 'user', text: message });
-        chatHistory.push({ role: 'model', text: data.reply });
-        appendChatMessage('model', data.reply);
-      } catch (err) {
-        const msg = !navigator.onLine
-          ? 'You appear to be offline. Please check your internet connection and try again.'
-          : 'Network error while contacting PUNERVA Assistant. Please try again.';
-        showChatError(msg);
-      } finally {
-        isChatLoading = false;
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-        }
-        if (loadingEl) loadingEl.classList.add('hidden');
-        input.focus();
-      }
-    }
-
   </script>
 </body>
 </html>
