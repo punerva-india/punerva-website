@@ -365,6 +365,10 @@
                         <i data-lucide="mail-check" class="w-4 h-4 text-gold-400"></i>
                         <span>Newsletter</span>
                     </button>
+                    <button data-nav="coupons" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-forest-900 hover:text-ivory transition">
+                        <i data-lucide="ticket-percent" class="w-4 h-4 text-gold-400"></i>
+                        <span>Coupons &amp; Offers</span>
+                    </button>
                 </nav>
             </div>
 
@@ -463,6 +467,7 @@
             products: [],
             messages: [],
             newsletter: [],
+            coupons: [],
             charts: {
                 sales: null,
                 status: null
@@ -1434,14 +1439,15 @@
         }
 
         async function fetchAllCollections() {
-            const [ordersData, rawCustomersData, adminUserIds, recyclingData, productsRes, messagesData, newsletterData] = await Promise.all([
+            const [ordersData, rawCustomersData, adminUserIds, recyclingData, productsRes, messagesData, newsletterData, couponsData] = await Promise.all([
                 fetchTableSafely('orders', 'Orders'),
                 fetchTableSafely('customers', 'Customers'),
                 fetchAdminUserIds(),
                 fetchTableSafely('recycling_requests', 'Recycling'),
                 sb.from('products').select('*').order('name', { ascending: true }),
                 fetchTableSafely('contact_messages', 'Messages'),
-                fetchTableSafely('newsletter', 'Newsletter')
+                fetchTableSafely('newsletter', 'Newsletter'),
+                fetchTableSafely('coupons', 'Coupons')
             ]);
 
             if (productsRes.error) throw new Error('Products: ' + productsRes.error.message);
@@ -1452,6 +1458,7 @@
             state.products = productsRes.data || [];
             state.messages = messagesData;
             state.newsletter = newsletterData;
+            state.coupons = couponsData;
 
             updateSidebarBadges();
         }
@@ -1502,6 +1509,7 @@
             customers: { title: 'Registered Customers', subtitle: 'Customer profiles, order history, and recycling contributions' },
             messages: { title: 'Contact Messages', subtitle: 'Customer inquiries and support triage' },
             newsletter: { title: 'Newsletter Subscribers', subtitle: 'Subscriber directory and authorized CSV export' },
+            coupons: { title: 'Coupons & Offers', subtitle: 'Create, edit, activate, or immediately end discount codes' },
             settings: { title: 'Admin Settings', subtitle: 'Account profile, security status, and business configuration' }
         };
 
@@ -1566,6 +1574,7 @@
                 case 'customers': renderCustomersView(container); break;
                 case 'messages': renderMessagesView(container); break;
                 case 'newsletter': renderNewsletterView(container); break;
+                case 'coupons': renderCouponsView(container); break;
                 case 'settings': renderSettingsView(container); break;
             }
             lucide.createIcons();
@@ -3077,6 +3086,132 @@
             link.remove();
             showToast(`Exported ${state.newsletter.length} subscriber(s).`);
         }
+
+
+        // =====================================================================
+        // COUPON MANAGEMENT
+        // =====================================================================
+        function couponDateTimeLocal(value) {
+            if (!value) return '';
+            const d = new Date(value);
+            if (Number.isNaN(d.getTime())) return '';
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        }
+        function couponIsoValue(value) { return value ? new Date(value).toISOString() : null; }
+
+        function resetCouponForm() {
+            const form = document.getElementById('coupon-form');
+            if (form) form.reset();
+            const id = document.getElementById('coupon-id');
+            if (id) id.value = '';
+            const heading = document.getElementById('coupon-form-heading');
+            if (heading) heading.textContent = 'Create New Coupon';
+            const submit = document.getElementById('coupon-submit');
+            if (submit) submit.textContent = 'Create Coupon';
+            const active = document.getElementById('coupon-active');
+            if (active) active.checked = true;
+        }
+
+        function renderCouponsView(container) {
+            const coupons = (state.coupons || []).slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            const rows = coupons.map(c => {
+                const discount = c.discount_type === 'percentage' ? Number(c.discount_value) + '%' : '₹' + Number(c.discount_value).toFixed(2);
+                const validity = (c.starts_at ? 'From ' + escapeHtml(formatDate(c.starts_at, true)) : 'No start date') + '<br>' +
+                    (c.expires_at ? 'Until ' + escapeHtml(formatDate(c.expires_at, true)) : 'No expiry');
+                const used = Number(c.usage_count || 0) + ' / ' + (c.usage_limit == null ? '∞' : Number(c.usage_limit));
+                const actions = '<button onclick="editCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md border border-sage-200 px-2.5 py-1.5 font-semibold text-forest-800">Edit</button> ' +
+                    (c.is_active
+                    ? '<button onclick="endCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md bg-red-50 text-red-700 px-2.5 py-1.5 font-semibold">End</button>'
+                    : '<button onclick="activateCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md bg-emerald-50 text-emerald-700 px-2.5 py-1.5 font-semibold">Activate</button>');
+                return '<tr class="align-top hover:bg-sage-50/60">' +
+                    '<td class="px-4 py-3"><p class="font-bold text-forest-950">' + escapeHtml(c.code) + '</p><p class="text-sage-600 mt-1">' + discount + '</p><p class="text-sage-400 mt-1">Min ₹' + Number(c.min_cart_amount || 0).toFixed(2) + (c.max_discount ? ' · Cap ₹' + Number(c.max_discount).toFixed(2) : '') + '</p></td>' +
+                    '<td class="px-4 py-3 text-sage-600 leading-5">' + validity + '</td><td class="px-4 py-3 text-sage-700">' + used + '</td>' +
+                    '<td class="px-4 py-3"><span class="px-2 py-1 rounded-full ' + (c.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-sage-100 text-sage-600') + '">' + (c.is_active ? 'Active' : 'Inactive') + '</span></td>' +
+                    '<td class="px-4 py-3"><div class="flex flex-wrap gap-2">' + actions + '</div></td></tr>';
+            }).join('');
+
+            container.innerHTML = '<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">' +
+                '<section class="xl:col-span-1 bg-white rounded-2xl border border-sage-200 p-5 h-fit">' +
+                '<div class="flex items-center justify-between mb-4"><h3 id="coupon-form-heading" class="font-bold text-forest-950">Create New Coupon</h3><i data-lucide="ticket-percent" class="w-5 h-5 text-gold-500"></i></div>' +
+                '<form id="coupon-form" onsubmit="saveCoupon(event)" class="space-y-3"><input type="hidden" id="coupon-id">' +
+                '<label class="block text-xs font-semibold text-sage-700">Coupon code<input id="coupon-code" required maxlength="32" pattern="[A-Za-z0-9_-]+" placeholder="CHRISTMAS10" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm uppercase" oninput="this.value=this.value.toUpperCase()"></label>' +
+                '<div class="grid grid-cols-2 gap-3"><label class="block text-xs font-semibold text-sage-700">Discount type<select id="coupon-type" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm"><option value="percentage">Percentage (%)</option><option value="fixed">Fixed (₹)</option></select></label>' +
+                '<label class="block text-xs font-semibold text-sage-700">Discount value<input id="coupon-value" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm" placeholder="10"></label></div>' +
+                '<label class="block text-xs font-semibold text-sage-700">Minimum cart amount (₹)<input id="coupon-min" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm"></label>' +
+                '<label class="block text-xs font-semibold text-sage-700">Maximum discount (₹) — optional<input id="coupon-max" type="number" min="0.01" step="0.01" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm" placeholder="No cap"></label>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs font-semibold text-sage-700">Starts at<input id="coupon-start" type="datetime-local" class="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2.5 text-xs"></label>' +
+                '<label class="block text-xs font-semibold text-sage-700">Expires at<input id="coupon-expiry" type="datetime-local" class="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2.5 text-xs"></label></div>' +
+                '<label class="block text-xs font-semibold text-sage-700">Usage limit — optional<input id="coupon-limit" type="number" min="1" step="1" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm" placeholder="Unlimited"></label>' +
+                '<label class="flex items-center gap-2 text-sm text-forest-900"><input id="coupon-active" type="checkbox" checked class="rounded border-sage-300"> Active immediately</label>' +
+                '<div class="flex gap-2 pt-1"><button id="coupon-submit" type="submit" class="flex-1 rounded-lg bg-forest-900 text-white px-4 py-2.5 text-sm font-semibold">Create Coupon</button><button type="button" onclick="resetCouponForm()" class="rounded-lg border border-sage-200 px-4 py-2.5 text-sm font-semibold">Clear</button></div>' +
+                '<p class="text-[11px] text-sage-500">Supabase validates every coupon again during checkout.</p></form></section>' +
+                '<section class="xl:col-span-2 bg-white rounded-2xl border border-sage-200 overflow-hidden"><div class="p-5 border-b border-sage-100 flex items-center justify-between"><div><h3 class="font-bold text-forest-950">All Coupons</h3><p class="text-xs text-sage-500 mt-1">' + coupons.length + ' coupon(s)</p></div><button onclick="loadAllDataAndRender()" class="rounded-lg border border-sage-200 px-3 py-2 text-xs font-semibold">Refresh</button></div>' +
+                (coupons.length ? '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[680px]"><thead class="bg-sage-50 text-sage-600 uppercase"><tr><th class="px-4 py-3">Code / Discount</th><th class="px-4 py-3">Validity</th><th class="px-4 py-3">Usage</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Actions</th></tr></thead><tbody class="divide-y divide-sage-100">' + rows + '</tbody></table></div>' :
+                '<div class="p-12 text-center"><i data-lucide="ticket" class="w-8 h-8 text-sage-300 mx-auto mb-3"></i><p class="text-sm font-semibold text-forest-900">No coupons created yet</p><p class="text-xs text-sage-500 mt-1">Create your first coupon using the form.</p></div>') +
+                '</section></div>';
+            lucide.createIcons();
+        }
+
+        async function saveCoupon(event) {
+            event.preventDefault();
+            if (!state.adminProfile) return showToast('Admin session is not verified.', 'error');
+            const id = document.getElementById('coupon-id').value;
+            const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+            const type = document.getElementById('coupon-type').value;
+            const value = Number(document.getElementById('coupon-value').value);
+            const min = Number(document.getElementById('coupon-min').value || 0);
+            const maxRaw = document.getElementById('coupon-max').value;
+            const limitRaw = document.getElementById('coupon-limit').value;
+            const startRaw = document.getElementById('coupon-start').value;
+            const expiryRaw = document.getElementById('coupon-expiry').value;
+            if (!code || !Number.isFinite(value) || value <= 0 || (type === 'percentage' && value > 100) || !Number.isFinite(min) || min < 0)
+                return showToast('Invalid details. Percentage discount must be 1–100.', 'error');
+            if (maxRaw && (!Number.isFinite(Number(maxRaw)) || Number(maxRaw) <= 0)) return showToast('Maximum discount must be greater than zero.', 'error');
+            if (limitRaw && (!Number.isInteger(Number(limitRaw)) || Number(limitRaw) < 1)) return showToast('Usage limit must be a whole number greater than zero.', 'error');
+            if (startRaw && expiryRaw && new Date(expiryRaw) <= new Date(startRaw)) return showToast('Expiry must be later than the start date.', 'error');
+            const payload = {
+                code: code, discount_type: type, discount_value: value, min_cart_amount: min,
+                max_discount: maxRaw ? Number(maxRaw) : null,
+                starts_at: couponIsoValue(startRaw), expires_at: couponIsoValue(expiryRaw),
+                usage_limit: limitRaw ? Number(limitRaw) : null,
+                is_active: document.getElementById('coupon-active').checked,
+                updated_at: new Date().toISOString()
+            };
+            const query = id ? sb.from('coupons').update(payload).eq('id', id) : sb.from('coupons').insert(payload);
+            const result = await query;
+            if (result.error) return showToast('Coupon save failed: ' + result.error.message, 'error');
+            showToast(id ? 'Coupon updated successfully.' : 'Coupon created successfully.');
+            resetCouponForm();
+            await loadAllDataAndRender();
+        }
+
+        function editCoupon(id) {
+            const c = (state.coupons || []).find(x => x.id === id);
+            if (!c) return showToast('Coupon not found. Refresh and try again.', 'error');
+            document.getElementById('coupon-id').value = c.id;
+            document.getElementById('coupon-code').value = c.code || '';
+            document.getElementById('coupon-type').value = c.discount_type || 'percentage';
+            document.getElementById('coupon-value').value = c.discount_value == null ? '' : c.discount_value;
+            document.getElementById('coupon-min').value = c.min_cart_amount == null ? 0 : c.min_cart_amount;
+            document.getElementById('coupon-max').value = c.max_discount == null ? '' : c.max_discount;
+            document.getElementById('coupon-start').value = couponDateTimeLocal(c.starts_at);
+            document.getElementById('coupon-expiry').value = couponDateTimeLocal(c.expires_at);
+            document.getElementById('coupon-limit').value = c.usage_limit == null ? '' : c.usage_limit;
+            document.getElementById('coupon-active').checked = !!c.is_active;
+            document.getElementById('coupon-form-heading').textContent = 'Edit Coupon';
+            document.getElementById('coupon-submit').textContent = 'Save Changes';
+            document.getElementById('coupon-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function setCouponActive(id, active) {
+            if (!state.adminProfile) return showToast('Admin session is not verified.', 'error');
+            const result = await sb.from('coupons').update({ is_active: active, updated_at: new Date().toISOString() }).eq('id', id);
+            if (result.error) return showToast('Could not update coupon: ' + result.error.message, 'error');
+            showToast(active ? 'Coupon activated.' : 'Coupon ended immediately.');
+            await loadAllDataAndRender();
+        }
+        function endCoupon(id) { return setCouponActive(id, false); }
+        function activateCoupon(id) { return setCouponActive(id, true); }
 
         // =====================================================================
         // 15. ADMIN SETTINGS VIEW
