@@ -2918,6 +2918,51 @@
       document.getElementById('policy-modal').classList.add('hidden');
     }
 
+    // ==================== STOREFRONT STOCK SYNC ====================
+    // Supabase public.products is the source of truth for product availability.
+    async function syncStorefrontProductAvailability() {
+      if (!supabaseClient || !Array.isArray(state.products) || !state.products.length) return;
+
+      try {
+        const { data: remoteProducts, error } = await supabaseClient
+          .from('products')
+          .select('*');
+
+        if (error) throw error;
+        if (!Array.isArray(remoteProducts)) return;
+
+        const normalizeAvailability = (product) => {
+          if (!product) return null;
+          const raw = Object.prototype.hasOwnProperty.call(product, 'availability')
+            ? product.availability
+            : product.in_stock;
+
+          if (typeof raw === 'boolean') return raw ? 'In Stock' : 'Out of Stock';
+          if (typeof raw === 'number') return raw > 0 ? 'In Stock' : 'Out of Stock';
+          if (typeof raw === 'string') {
+            const value = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+            if (['out_of_stock', 'unavailable', 'false', '0', 'inactive', 'sold_out'].includes(value)) return 'Out of Stock';
+            if (['in_stock', 'available', 'true', '1', 'active'].includes(value)) return 'In Stock';
+            if (['low_stock', 'limited_stock'].includes(value)) return 'Low Stock';
+          }
+          return null;
+        };
+
+        state.products = state.products.map((localProduct) => {
+          const remoteProduct = remoteProducts.find((item) =>
+            String(item.id) === String(localProduct.id)
+          ) || remoteProducts.find((item) =>
+            String(item.name || '').trim().toLowerCase() === String(localProduct.name || '').trim().toLowerCase()
+          );
+
+          const availability = normalizeAvailability(remoteProduct);
+          return availability ? { ...localProduct, availability } : localProduct;
+        });
+      } catch (error) {
+        console.warn('Could not sync storefront product availability from Supabase:', error);
+      }
+    }
+
     // ==================== INITIALIZATION ====================
     async function initApp() {
       const dbData = await PunervDB.loadAll();
@@ -2934,6 +2979,9 @@
           impactVerified: { ...DEFAULT_STATE.impactVerified, ...(dbData.impactVerified || {}) }
         };
       }
+
+      // Refresh stock from Supabase after local state is restored, so cached defaults cannot override admin stock changes.
+      await syncStorefrontProductAvailability();
 
       if (supabaseClient) {
         try {
