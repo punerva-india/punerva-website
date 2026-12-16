@@ -2956,10 +2956,18 @@
           );
 
           const availability = normalizeAvailability(remoteProduct);
-          return availability ? { ...localProduct, availability } : localProduct;
+          const remotePrice = remoteProduct ? Number(remoteProduct.price) : NaN;
+          const updates = {};
+
+          if (availability) updates.availability = availability;
+          if (Number.isFinite(remotePrice) && remotePrice > 0) updates.price = remotePrice;
+
+          return Object.keys(updates).length
+            ? { ...localProduct, ...updates }
+            : localProduct;
         });
       } catch (error) {
-        console.warn('Could not sync storefront product availability from Supabase:', error);
+        console.warn('Could not sync storefront product prices and availability from Supabase:', error);
       }
     }
 
@@ -2980,7 +2988,7 @@
         };
       }
 
-      // Refresh stock from Supabase after local state is restored, so cached defaults cannot override admin stock changes.
+      // Refresh product prices and stock from Supabase after local state is restored, so cached defaults cannot override admin stock changes.
       await syncStorefrontProductAvailability();
 
       if (supabaseClient) {
