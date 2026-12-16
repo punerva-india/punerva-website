@@ -1196,6 +1196,9 @@
         <p id="co-success-msg" class="text-sm text-charcoal/75 max-w-md mx-auto">
           Thank you for choosing PUNERVA. Your order is saved safely in our database and visible in My Account.
         </p>
+        <p class="text-xs sm:text-sm font-medium text-forest/80 max-w-md mx-auto">
+          Your delivery date will be shared with you through WhatsApp.
+        </p>
         <button type="button" onclick="closeCheckoutModal()" class="btn-primary px-7 py-3 rounded-full text-sm font-semibold">
           Continue Exploring
         </button>
@@ -2055,6 +2058,9 @@
               <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-sm ${badgeCls}">
                 ${escapeHtml(p.availability)}
+              </span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-gold text-forest text-[9px] font-bold tracking-wider shadow-sm">
+                PRE-ORDER
               </span>
             </div>
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
