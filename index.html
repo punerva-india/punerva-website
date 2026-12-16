@@ -688,7 +688,7 @@
                 Don't Waste Your Offerings. Give Them a Second Life.
               </h1>
               <p class="text-charcoal/80 text-base leading-relaxed">
-                Our floral recycling initiative invites households and devotees to return eligible, usable puja flower waste to participating collection shops instead of discarding it.
+                Our floral recycling initiative invites households and devotees to return eligible, usable puja flower waste via Delivery instead of discarding it.
               </p>
             </div>
 
@@ -701,7 +701,7 @@
                   <p class="text-xs font-semibold uppercase tracking-wider text-gold">Reward Model</p>
                   <p id="recycle-reward-rule-text" class="font-serif text-xl sm:text-2xl font-semibold text-forest mt-0.5"></p>
                   <p class="text-xs text-charcoal/70 mt-1">
-                    Subject to physical verification at participating shops and reward stock availability.
+                    Subject to physical verification of floral waste upon delivery and reward stock availability.
                   </p>
                 </div>
               </div>
@@ -718,13 +718,13 @@
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">2</span>
-                <h2 class="font-serif text-xl font-semibold text-forest">Bring to a Collection Point</h2>
-                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Drop off your eligible floral waste at any participating PUNERVA collection shop listed below.</p>
+                <h2 class="font-serif text-xl font-semibold text-forest">Send via Delivery</h2>
+                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Submit your request and send your eligible floral waste via Delivery.</p>
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">3</span>
                 <h2 class="font-serif text-xl font-semibold text-forest">Weighed &amp; Verified</h2>
-                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">The collection partner weighs your flowers, checks eligibility, and records your submission for verification.</p>
+                <p class="text-xs sm:text-sm text-charcoal/75 leading-relaxed">Our team weighs your flowers upon delivery, checks eligibility, and records your submission for verification.</p>
               </div>
               <div class="p-5 rounded-2xl border border-beige/70 bg-cream/35 space-y-2">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-forest text-cream text-xs font-bold">4</span>
@@ -733,10 +733,6 @@
               </div>
             </div>
 
-            <div class="space-y-3">
-              <h2 class="font-serif text-2xl font-semibold text-forest">Participating Collection Points</h2>
-              <div id="collection-points-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-            </div>
           </div>
 
           <div id="recycle-form-card" class="lg:col-span-5 soft-card rounded-3xl p-6 sm:p-8 bg-cream/60 border border-beige">
@@ -771,12 +767,14 @@
               </div>
 
               <div>
-                <label for="rec-point" class="block text-xs font-semibold text-charcoal/80 mb-1">Preferred Collection Point *</label>
-                <select id="rec-point" required class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest"></select>
+                <label for="rec-point" class="block text-xs font-semibold text-charcoal/80 mb-1">Collection Option *</label>
+                <select id="rec-point" required class="w-full px-4 py-2.5 rounded-xl bg-white border border-beige text-sm focus:outline-none focus:border-forest">
+                  <option value="Delivery">Delivery</option>
+                </select>
               </div>
 
               <div class="p-3 rounded-xl bg-white/80 border border-beige/80 text-[11px] text-charcoal/70 leading-relaxed">
-                <strong>Note:</strong> Programme is subject to availability and physical verification of clean, non-plastic floral waste at the collection point.
+                <strong>Note:</strong> Programme is subject to availability and physical verification of clean, non-plastic floral waste upon delivery.
               </div>
 
               <div id="rec-error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
@@ -818,13 +816,6 @@
                 <div>
                   <p class="text-xs text-charcoal/60">Email</p>
                   <p id="contact-email-display" class="font-medium text-forest"></p>
-                </div>
-              </div>
-              <div class="flex items-start gap-3">
-                <i data-lucide="phone" class="w-4 h-4 text-forest mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="text-xs text-charcoal/60">Phone</p>
-                  <p id="contact-phone-display" class="font-medium text-forest"></p>
                 </div>
               </div>
               <div class="flex items-start gap-3">
@@ -954,9 +945,7 @@
         <div>
           <h4 class="font-serif text-lg font-semibold text-white mb-3">Social Media</h4>
           <div class="flex flex-wrap gap-2.5 mb-4">
-            <a id="social-instagram" href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Instagram</a>
-            <a id="social-facebook" href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Facebook</a>
-            <a id="social-youtube" href="https://youtube.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">YouTube</a>
+            <a id="social-instagram" href="https://www.instagram.com/punerva.india?jplx=MWhsemwyNzJyM2J4bw==ki" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-charcoal text-xs transition-colors">Instagram</a>
           </div>
           <p class="text-xs text-cream/65">Account data is encrypted with salted SHA-256 hashing.</p>
         </div>
@@ -1318,11 +1307,6 @@
       users: [], // { email, name, phone, passwordHash, salt, provider, createdAt }
       orders: [],
       recyclingRequests: [],
-      collectionPoints: [
-        { id: 'cp-1', name: 'PUNERVA Partner Counter — Central Market', area: 'New Delhi', active: true },
-        { id: 'cp-2', name: 'Shanti Puja Samagri & Eco Point', area: 'East Delhi', active: true },
-        { id: 'cp-3', name: 'Green Temple Drop-Off Desk', area: 'Noida Sector 18', active: true }
-      ],
       rewardConfig: {
         requiredGrams: 50,
         rewardLabel: '1 free PUNERVA dhoop pack'
@@ -1337,12 +1321,9 @@
       impactMode: 'live',
       settings: {
         email: 'hello@punerva.in',
-        phone: '+91 98765 43210',
         whatsapp: '919876543210',
         address: 'New Delhi, India',
-        instagram: 'https://instagram.com',
-        facebook: 'https://facebook.com',
-        youtube: 'https://youtube.com',
+        instagram: 'https://www.instagram.com/punerva.india?jplx=MWhsemwyNzJyM2J4bw==ki',
         deliveryFee: 49,
         freeDeliveryAbove: 499
       },
@@ -2507,24 +2488,8 @@
       document.getElementById('recycle-reward-rule-text').textContent =
         `Return ${state.rewardConfig.requiredGrams}g of eligible flower waste → Receive ${state.rewardConfig.rewardLabel}`;
 
-      const activePoints = state.collectionPoints.filter(cp => cp.active);
-      const cpList = document.getElementById('collection-points-list');
-      cpList.innerHTML = activePoints.map(cp => `
-        <div class="p-3.5 rounded-xl bg-cream/60 border border-beige/80 flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-forest/10 text-forest flex items-center justify-center shrink-0">
-            <i data-lucide="map-pin" class="w-4 h-4"></i>
-          </span>
-          <div>
-            <p class="text-xs font-semibold text-forest">${escapeHtml(cp.name)}</p>
-            <p class="text-[11px] text-charcoal/65">${escapeHtml(cp.area)}</p>
-          </div>
-        </div>
-      `).join('');
-
       const select = document.getElementById('rec-point');
-      select.innerHTML = activePoints.map(cp =>
-        `<option value="${escapeHtml(cp.name)}">${escapeHtml(cp.name)} (${escapeHtml(cp.area)})</option>`
-      ).join('');
+      select.innerHTML = '<option value="Delivery">Delivery</option>';
       lucide.createIcons();
     }
 
@@ -2911,12 +2876,9 @@
 
     function applyBrandSettings() {
       document.getElementById('contact-email-display').textContent = state.settings.email;
-      document.getElementById('contact-phone-display').textContent = state.settings.phone;
       document.getElementById('contact-address-display').textContent = state.settings.address;
       document.getElementById('whatsapp-link').href = `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}`;
       document.getElementById('social-instagram').href = state.settings.instagram;
-      document.getElementById('social-facebook').href = state.settings.facebook;
-      document.getElementById('social-youtube').href = state.settings.youtube;
     }
 
     const POLICIES = {
@@ -2961,7 +2923,7 @@
           orders: [],
           recyclingRequests: [],
           currentUser: null,
-          settings: { ...DEFAULT_STATE.settings, ...(dbData.settings || {}) },
+          settings: { ...DEFAULT_STATE.settings, ...(dbData.settings || {}), instagram: DEFAULT_STATE.settings.instagram },
           rewardConfig: { ...DEFAULT_STATE.rewardConfig, ...(dbData.rewardConfig || {}) },
           impactVerified: { ...DEFAULT_STATE.impactVerified, ...(dbData.impactVerified || {}) }
         };
