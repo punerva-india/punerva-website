@@ -203,11 +203,10 @@
       mask-image:linear-gradient(to bottom,black 0%,black 88%,transparent 100%);
     }
     body.punerva-christmas .christmas-snow span {
-      color:#FFFFFF !important;
-      -webkit-text-stroke:.65px rgba(24,58,42,.72);
-      text-shadow:0 1px 2px rgba(12,35,24,.9),0 0 5px rgba(12,35,24,.55),0 0 10px rgba(255,255,255,.95);
-      filter:drop-shadow(0 1px 2px rgba(12,35,24,.65));
-      opacity:1;
+      color:#F8FCFC !important;
+      -webkit-text-stroke:0;
+      text-shadow:0 1px 2px rgba(86,105,99,.34),0 0 5px rgba(255,255,255,.72);
+      filter:none;
       will-change:transform,opacity;
     }
     @media (max-width:600px) {
@@ -261,7 +260,7 @@
       if (!layer || layer.dataset.enhanced === 'true') return;
       layer.dataset.enhanced = 'true';
       const count = window.matchMedia('(max-width: 600px)').matches ? 76 : 120;
-      const flakes = ['❄','❅','❆','•'];
+      const flakes = ['❄','❅','❆'];
       for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
         flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
