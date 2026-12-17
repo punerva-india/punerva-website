@@ -3145,7 +3145,7 @@
                     (c.is_active
                     ? '<button onclick="endCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md bg-red-50 text-red-700 px-2.5 py-1.5 font-semibold">End</button>'
                     : '<button onclick="activateCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md bg-emerald-50 text-emerald-700 px-2.5 py-1.5 font-semibold">Activate</button>') +
-                    '<button onclick="deleteCoupon(\\'' + escapeHtml(c.id) + '\\')" class="rounded-md border border-red-200 bg-white text-red-700 px-2.5 py-1.5 font-semibold">Delete</button>';
+                    '<button onclick="deleteCoupon(\'' + escapeHtml(c.id) + '\')" class="rounded-md border border-red-200 bg-white text-red-700 px-2.5 py-1.5 font-semibold">Delete</button>';
                 return '<tr class="align-top hover:bg-sage-50/60">' +
                     '<td class="px-4 py-3"><p class="font-bold text-forest-950">' + escapeHtml(c.code) + '</p><p class="text-sage-600 mt-1">' + discount + '</p><p class="text-sage-400 mt-1">Min ₹' + Number(c.min_cart_amount || 0).toFixed(2) + (c.max_discount ? ' · Cap ₹' + Number(c.max_discount).toFixed(2) : '') + '</p></td>' +
                     '<td class="px-4 py-3 text-sage-600 leading-5">' + validity + '</td><td class="px-4 py-3 text-sage-700">' + used + '</td>' +
