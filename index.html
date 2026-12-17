@@ -323,6 +323,97 @@
       body.punerva-christmas .christmas-side-gifts span { font-size:22px; }
     }
 
+    /* Stronger festive product spotlight + illustrated Christmas presents */
+    body.punerva-christmas #product-grid > article {
+      border-color:rgba(164,24,39,.34) !important;
+      box-shadow:0 10px 28px rgba(164,24,39,.18), 0 0 26px rgba(205,35,52,.20) !important;
+    }
+    body.punerva-christmas #product-grid > article > div:first-child {
+      position:relative;
+      isolation:isolate;
+      background:#FBF4EE !important;
+    }
+    body.punerva-christmas #product-grid > article > div:first-child::before {
+      content:"";
+      position:absolute;
+      z-index:0;
+      inset:5% 8%;
+      border-radius:50%;
+      background:radial-gradient(ellipse at center,rgba(220,30,48,.38) 0%,rgba(220,30,48,.24) 34%,rgba(220,30,48,.10) 58%,transparent 76%);
+      filter:blur(13px);
+      pointer-events:none;
+    }
+    body.punerva-christmas #product-grid > article > div:first-child img {
+      position:relative;
+      z-index:1;
+      filter:drop-shadow(0 8px 18px rgba(166,12,34,.38)) drop-shadow(0 0 12px rgba(225,35,55,.22));
+    }
+    body.punerva-christmas #product-grid > article:hover > div:first-child::before {
+      background:radial-gradient(ellipse at center,rgba(220,30,48,.48) 0%,rgba(220,30,48,.30) 40%,rgba(220,30,48,.12) 64%,transparent 78%);
+    }
+    /* Replace emoji decorations with clean, illustrated red-and-green gift boxes */
+    body.punerva-christmas .christmas-side-gifts span {
+      position:relative;
+      display:block;
+      width:31px;
+      height:27px;
+      margin:9px 3px 17px;
+      padding:0;
+      overflow:visible;
+      font-size:0 !important;
+      line-height:0;
+      border:1px solid rgba(255,245,220,.9);
+      border-radius:4px;
+      background:linear-gradient(135deg,#D93643 0%,#A8172B 100%);
+      box-shadow:0 5px 12px rgba(105,20,29,.30),inset 0 1px 2px rgba(255,255,255,.32);
+      animation:giftBob 3.2s ease-in-out infinite alternate;
+    }
+    body.punerva-christmas .christmas-side-gifts span::before {
+      content:"";
+      position:absolute;
+      top:-2px;
+      bottom:-1px;
+      left:11px;
+      width:7px;
+      border-left:1px solid rgba(255,245,220,.8);
+      border-right:1px solid rgba(255,245,220,.8);
+      background:linear-gradient(90deg,#F4D88B,#D6A94F,#F8E4A9);
+    }
+    body.punerva-christmas .christmas-side-gifts span::after {
+      content:"";
+      position:absolute;
+      width:19px;
+      height:9px;
+      left:5px;
+      top:-8px;
+      border:3px solid #D8B45E;
+      border-radius:12px 12px 3px 12px;
+      transform:rotate(-12deg);
+      filter:drop-shadow(0 1px 1px rgba(75,20,20,.18));
+    }
+    body.punerva-christmas .christmas-side-gifts span:nth-child(2) {
+      width:25px;height:22px;
+      background:linear-gradient(135deg,#27734D,#12432F);
+      animation-delay:-1.1s;
+    }
+    body.punerva-christmas .christmas-side-gifts span:nth-child(2)::before {
+      left:8px;width:6px;
+    }
+    body.punerva-christmas .christmas-side-gifts span:nth-child(2)::after {
+      left:3px; border-color:#E6C66F;
+    }
+    body.punerva-christmas .christmas-side-gifts span:nth-child(3) {
+      width:35px;height:29px;
+      animation-delay:-2s;
+    }
+    @media(max-width:600px) {
+      body.punerva-christmas .christmas-side-gifts span {
+        width:23px;height:20px;margin-bottom:23px;
+      }
+      body.punerva-christmas .christmas-side-gifts span::before { left:8px;width:5px; }
+      body.punerva-christmas .christmas-side-gifts span::after { left:2px; }
+    }
+
   </style>
 </head>
 <body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
