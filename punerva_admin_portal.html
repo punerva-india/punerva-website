@@ -3112,6 +3112,28 @@
             if (active) active.checked = true;
         }
 
+        function getCouponEffectiveStatus(coupon, now = Date.now()) {
+            if (!coupon.is_active) return { label: 'Inactive', style: 'bg-sage-100 text-sage-600' };
+            const startsAt = coupon.starts_at ? new Date(coupon.starts_at).getTime() : null;
+            const expiresAt = coupon.expires_at ? new Date(coupon.expires_at).getTime() : null;
+            if (startsAt !== null && Number.isFinite(startsAt) && now < startsAt)
+                return { label: 'Scheduled', style: 'bg-amber-50 text-amber-800' };
+            if (expiresAt !== null && Number.isFinite(expiresAt) && now >= expiresAt)
+                return { label: 'Expired', style: 'bg-red-50 text-red-700' };
+            return { label: 'Active', style: 'bg-emerald-50 text-emerald-700' };
+        }
+
+        function refreshCouponStatusLabels() {
+            const now = Date.now();
+            document.querySelectorAll('[data-coupon-status]').forEach(node => {
+                const coupon = (state.coupons || []).find(item => String(item.id) === node.getAttribute('data-coupon-status'));
+                if (!coupon) return;
+                const status = getCouponEffectiveStatus(coupon, now);
+                node.className = 'px-2 py-1 rounded-full ' + status.style;
+                node.textContent = status.label;
+            });
+        }
+
         function renderCouponsView(container) {
             const coupons = (state.coupons || []).slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
             const rows = coupons.map(c => {
@@ -3126,7 +3148,7 @@
                 return '<tr class="align-top hover:bg-sage-50/60">' +
                     '<td class="px-4 py-3"><p class="font-bold text-forest-950">' + escapeHtml(c.code) + '</p><p class="text-sage-600 mt-1">' + discount + '</p><p class="text-sage-400 mt-1">Min ₹' + Number(c.min_cart_amount || 0).toFixed(2) + (c.max_discount ? ' · Cap ₹' + Number(c.max_discount).toFixed(2) : '') + '</p></td>' +
                     '<td class="px-4 py-3 text-sage-600 leading-5">' + validity + '</td><td class="px-4 py-3 text-sage-700">' + used + '</td>' +
-                    '<td class="px-4 py-3"><span class="px-2 py-1 rounded-full ' + (c.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-sage-100 text-sage-600') + '">' + (c.is_active ? 'Active' : 'Inactive') + '</span></td>' +
+                    '<td class="px-4 py-3"><span data-coupon-status="' + escapeHtml(c.id) + '" class="px-2 py-1 rounded-full ' + getCouponEffectiveStatus(c).style + '">' + getCouponEffectiveStatus(c).label + '</span></td>' +
                     '<td class="px-4 py-3"><div class="flex flex-wrap gap-2">' + actions + '</div></td></tr>';
             }).join('');
 
@@ -3142,7 +3164,7 @@
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs font-semibold text-sage-700">Starts at<input id="coupon-start" type="datetime-local" class="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2.5 text-xs"></label>' +
                 '<label class="block text-xs font-semibold text-sage-700">Expires at<input id="coupon-expiry" type="datetime-local" class="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2.5 text-xs"></label></div>' +
                 '<label class="block text-xs font-semibold text-sage-700">Usage limit — optional<input id="coupon-limit" type="number" min="1" step="1" class="mt-1 w-full rounded-lg border border-sage-200 px-3 py-2.5 text-sm" placeholder="Unlimited"></label>' +
-                '<label class="flex items-center gap-2 text-sm text-forest-900"><input id="coupon-active" type="checkbox" checked class="rounded border-sage-300"> Active immediately</label>' +
+                '<label class="flex items-center gap-2 text-sm text-forest-900"><input id="coupon-active" type="checkbox" checked class="rounded border-sage-300"> Enable coupon (follow schedule)</label>' +
                 '<div class="flex gap-2 pt-1"><button id="coupon-submit" type="submit" class="flex-1 rounded-lg bg-forest-900 text-white px-4 py-2.5 text-sm font-semibold">Create Coupon</button><button type="button" onclick="resetCouponForm()" class="rounded-lg border border-sage-200 px-4 py-2.5 text-sm font-semibold">Clear</button></div>' +
                 '<p class="text-[11px] text-sage-500">Supabase validates every coupon again during checkout.</p></form></section>' +
                 '<section class="xl:col-span-2 bg-white rounded-2xl border border-sage-200 overflow-hidden"><div class="p-5 border-b border-sage-100 flex items-center justify-between"><div><h3 class="font-bold text-forest-950">All Coupons</h3><p class="text-xs text-sage-500 mt-1">' + coupons.length + ' coupon(s)</p></div><button onclick="loadAllDataAndRender()" class="rounded-lg border border-sage-200 px-3 py-2 text-xs font-semibold">Refresh</button></div>' +
@@ -3294,6 +3316,9 @@
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             verifyAdminSession();
+            window.setInterval(() => {
+                if (state.activeTab === 'coupons') refreshCouponStatusLabels();
+            }, 15000);
         });
     </script>
 </body>
