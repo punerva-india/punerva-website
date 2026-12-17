@@ -414,7 +414,29 @@
       body.punerva-christmas .christmas-side-gifts span::after { left:2px; }
     }
 
-  </style>
+  
+    /* Balanced 50% red-green ambient glow along both storefront edges */
+    body.punerva-christmas {
+      background-image:
+        radial-gradient(ellipse 30vw 62vh at 0% 24%, rgba(190, 28, 45, .50) 0%, transparent 73%),
+        radial-gradient(ellipse 30vw 62vh at 0% 78%, rgba(24, 112, 69, .50) 0%, transparent 73%),
+        radial-gradient(ellipse 30vw 62vh at 100% 24%, rgba(24, 112, 69, .50) 0%, transparent 73%),
+        radial-gradient(ellipse 30vw 62vh at 100% 78%, rgba(190, 28, 45, .50) 0%, transparent 73%) !important;
+      background-attachment: fixed !important;
+      background-repeat: no-repeat !important;
+    }
+    @media (max-width: 600px) {
+      body.punerva-christmas {
+        background-image:
+          radial-gradient(ellipse 48vw 48vh at 0% 24%, rgba(190, 28, 45, .50) 0%, transparent 76%),
+          radial-gradient(ellipse 48vw 48vh at 0% 78%, rgba(24, 112, 69, .50) 0%, transparent 76%),
+          radial-gradient(ellipse 48vw 48vh at 100% 24%, rgba(24, 112, 69, .50) 0%, transparent 76%),
+          radial-gradient(ellipse 48vw 48vh at 100% 78%, rgba(190, 28, 45, .50) 0%, transparent 76%) !important;
+        background-attachment: fixed !important;
+      }
+    }
+
+</style>
 </head>
 <body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
   <div class="christmas-snow" aria-hidden="true"><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span></div>
