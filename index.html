@@ -220,6 +220,31 @@
     @media (max-width:600px) {
       body.punerva-christmas .christmas-snow { opacity:.82; }
     }
+    .christmas-side-gifts {
+      position:fixed; top:25vh; z-index:34; display:flex; flex-direction:column;
+      gap:34px; pointer-events:none; user-select:none; opacity:.94;
+      filter:drop-shadow(0 3px 5px rgba(75,35,25,.14));
+    }
+    .christmas-side-gifts.left { left:10px; }
+    .christmas-side-gifts.right { right:10px; }
+    .christmas-side-gifts span {
+      display:block; font-size:clamp(22px,2.4vw,34px);
+      animation:giftBob 4.5s ease-in-out infinite alternate;
+    }
+    .christmas-side-gifts span:nth-child(2) { animation-delay:-1.7s; transform:rotate(-9deg); }
+    .christmas-side-gifts span:nth-child(3) { animation-delay:-3s; transform:rotate(8deg); }
+    @keyframes giftBob {
+      from { translate:0 -5px; rotate:-5deg; }
+      to { translate:0 7px; rotate:5deg; }
+    }
+    @media (max-width:600px) {
+      .christmas-side-gifts { top:30vh; gap:48px; opacity:.72; }
+      .christmas-side-gifts.left { left:3px; }
+      .christmas-side-gifts.right { right:3px; }
+      .christmas-side-gifts span { font-size:19px; }
+    }
+    @media (max-width:380px) { .christmas-side-gifts { display:none; } }
+
 
     .christmas-popup-overlay {
       position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center;
@@ -269,7 +294,7 @@
       layer.dataset.enhanced = 'true';
       layer.replaceChildren();
       const mobile = window.matchMedia('(max-width: 600px)').matches;
-      const count = mobile ? 155 : 245;
+      const count = mobile ? 205 : 320;
       for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
         const size = 1.5 + Math.random() * (i % 9 === 0 ? 4.5 : 2.8);
@@ -284,6 +309,8 @@
       }
     })();
   </script>
+  <div class="christmas-side-gifts left" aria-hidden="true"><span>🎁</span><span>🎀</span><span>🎁</span></div>
+  <div class="christmas-side-gifts right" aria-hidden="true"><span>🎁</span><span>🎄</span><span>🎁</span></div>
   <div class="christmas-announcement">PUNERVA Christmas Edit 2026 <a href="#products" onclick="navigateTo('products'); return false;">Explore the collection</a></div>
   <div id="punerva-christmas-popup" class="christmas-popup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="christmas-popup-title">
     <div class="christmas-popup-card">
