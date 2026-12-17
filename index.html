@@ -283,6 +283,46 @@
     @media(max-width:420px) { .christmas-popup-card { padding:31px 18px 23px; border-radius:22px; } }
     @media(prefers-reduced-motion:reduce) { .christmas-popup-card { animation:none; } }
 
+    
+    /* Christmas finishing touches: red accents + warm product glow */
+    body.punerva-christmas .christmas-announcement a,
+    body.punerva-christmas .christmas-hero-label {
+      color:#9B252B !important;
+      border-color:rgba(155,37,43,.38) !important;
+    }
+    body.punerva-christmas .glass-nav {
+      border-bottom:2px solid rgba(155,37,43,.3);
+    }
+    body.punerva-christmas .btn-gold,
+    body.punerva-christmas .christmas-announcement a {
+      background-color:#9B252B;
+      color:#FFF9F1 !important;
+    }
+    body.punerva-christmas #product-grid > article {
+      border:1px solid rgba(155,37,43,.22);
+      box-shadow:0 8px 24px rgba(155,37,43,.12), 0 0 22px rgba(190,45,55,.10);
+      transition:transform .28s ease, box-shadow .28s ease;
+    }
+    body.punerva-christmas #product-grid > article:hover {
+      box-shadow:0 14px 34px rgba(155,37,43,.20), 0 0 34px rgba(210,45,55,.22);
+    }
+    body.punerva-christmas #product-grid > article > div:first-child {
+      background:radial-gradient(ellipse at 50% 55%,rgba(205,42,55,.23) 0%,rgba(205,42,55,.10) 42%,rgba(216,201,184,.20) 78%) !important;
+    }
+    body.punerva-christmas #product-grid > article > div:first-child img {
+      filter:drop-shadow(0 5px 13px rgba(160,24,38,.22));
+    }
+    body.punerva-christmas .christmas-side-gifts {
+      opacity:1;
+      filter:drop-shadow(0 3px 8px rgba(155,37,43,.24));
+    }
+    body.punerva-christmas .christmas-side-gifts span {
+      font-size:clamp(25px,2.8vw,38px);
+    }
+    @media(max-width:600px) {
+      body.punerva-christmas .christmas-side-gifts span { font-size:22px; }
+    }
+
   </style>
 </head>
 <body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
@@ -294,7 +334,7 @@
       layer.dataset.enhanced = 'true';
       layer.replaceChildren();
       const mobile = window.matchMedia('(max-width: 600px)').matches;
-      const count = mobile ? 205 : 320;
+      const count = mobile ? 230 : 360;
       for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
         const size = 1.5 + Math.random() * (i % 9 === 0 ? 4.5 : 2.8);
