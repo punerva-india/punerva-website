@@ -170,6 +170,46 @@
     .christmas-snow span:nth-child(23) { left:58%; animation-duration:18s; animation-delay:-20s; font-size:16px; }
     .christmas-snow span:nth-child(24) { left:97%; animation-duration:25s; animation-delay:-8s; font-size:10px; }
 
+    /* PUNERVA Christmas storefront palette */
+    body.punerva-christmas {
+      --forest:#123B2B; --sage:#78977F; --cream:#FBF8F1;
+      --beige:#D8C9B8; --gold:#C6A15B; --charcoal:#292722;
+      background-color:#FBF8F1;
+    }
+    body.punerva-christmas .glass-nav {
+      background:rgba(250,247,239,.96);
+      border-bottom:2px solid rgba(143,45,45,.22);
+    }
+    body.punerva-christmas .btn-primary,
+    body.punerva-christmas button.bg-forest-900 {
+      background-color:#145238 !important;
+      border-color:#145238 !important;
+    }
+    body.punerva-christmas .btn-primary:hover { background-color:#8F2D2D !important; }
+    body.punerva-christmas .btn-gold {
+      background-color:#8F2D2D !important; color:#FFF9EC !important;
+    }
+    body.punerva-christmas .soft-card {
+      border-color:rgba(143,45,45,.2);
+      box-shadow:0 10px 30px -12px rgba(18,59,43,.12);
+    }
+    body.punerva-christmas .christmas-hero-label {
+      background:linear-gradient(100deg,rgba(18,59,43,.1),rgba(143,45,45,.1));
+      border-color:rgba(143,45,45,.28); color:#8F2D2D;
+    }
+    body.punerva-christmas .christmas-snow {
+      z-index:36; opacity:.9;
+      -webkit-mask-image:linear-gradient(to bottom,black 0%,black 88%,transparent 100%);
+      mask-image:linear-gradient(to bottom,black 0%,black 88%,transparent 100%);
+    }
+    body.punerva-christmas .christmas-snow span {
+      color:#FFFFFF; text-shadow:0 1px 5px rgba(40,65,48,.28),0 0 9px rgba(255,255,255,.8);
+      will-change:transform,opacity;
+    }
+    @media (max-width:600px) {
+      body.punerva-christmas .christmas-snow { opacity:.82; }
+    }
+
     .christmas-popup-overlay {
       position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center;
       padding:18px; background:rgba(9,25,18,.72); backdrop-filter:blur(7px);
@@ -211,6 +251,26 @@
 </head>
 <body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
   <div class="christmas-snow" aria-hidden="true"><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span></div>
+  <script>
+    (() => {
+      const layer = document.querySelector('.christmas-snow');
+      if (!layer || layer.dataset.enhanced === 'true') return;
+      layer.dataset.enhanced = 'true';
+      const count = window.matchMedia('(max-width: 600px)').matches ? 76 : 120;
+      const flakes = ['❄','❅','❆','•'];
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('span');
+        flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+        flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+        flake.style.fontSize = (5 + Math.random() * 15).toFixed(1) + 'px';
+        flake.style.opacity = (0.45 + Math.random() * 0.55).toFixed(2);
+        flake.style.animationDuration = (8 + Math.random() * 17).toFixed(2) + 's';
+        flake.style.animationDelay = (-Math.random() * 25).toFixed(2) + 's';
+        flake.style.setProperty('--snow-drift', (Math.random() * 100 - 50).toFixed(0) + 'px');
+        layer.appendChild(flake);
+      }
+    })();
+  </script>
   <div class="christmas-announcement">PUNERVA Christmas Edit 2026 <a href="#products" onclick="navigateTo('products'); return false;">Explore the collection</a></div>
   <div id="punerva-christmas-popup" class="christmas-popup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="christmas-popup-title">
     <div class="christmas-popup-card">
