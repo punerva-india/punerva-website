@@ -203,11 +203,19 @@
       mask-image:linear-gradient(to bottom,black 0%,black 88%,transparent 100%);
     }
     body.punerva-christmas .christmas-snow span {
-      color:#F8FCFC !important;
-      -webkit-text-stroke:0;
-      text-shadow:0 1px 2px rgba(86,105,99,.34),0 0 5px rgba(255,255,255,.72);
-      filter:none;
+      position:absolute; top:-12px; display:block;
+      width:var(--snow-size,3px); height:var(--snow-size,3px);
+      border-radius:50%; background:#FFFFFF !important;
+      color:transparent !important; font-size:0 !important; line-height:0;
+      box-shadow:0 0 3px rgba(255,255,255,.8),0 0 7px rgba(255,255,255,.42);
+      animation:punervaSnowFall var(--snow-speed,6s) linear var(--snow-delay,0s) infinite !important;
       will-change:transform,opacity;
+    }
+    @keyframes punervaSnowFall {
+      0% { transform:translate3d(0,-5vh,0); opacity:0; }
+      10% { opacity:var(--snow-opacity,.8); }
+      90% { opacity:var(--snow-opacity,.8); }
+      100% { transform:translate3d(var(--snow-drift,25px),110vh,0); opacity:0; }
     }
     @media (max-width:600px) {
       body.punerva-christmas .christmas-snow { opacity:.82; }
@@ -259,17 +267,19 @@
       const layer = document.querySelector('.christmas-snow');
       if (!layer || layer.dataset.enhanced === 'true') return;
       layer.dataset.enhanced = 'true';
-      const count = window.matchMedia('(max-width: 600px)').matches ? 76 : 120;
-      const flakes = ['❄','❅','❆'];
+      layer.replaceChildren();
+      const mobile = window.matchMedia('(max-width: 600px)').matches;
+      const count = mobile ? 155 : 245;
       for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
-        flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+        const size = 1.5 + Math.random() * (i % 9 === 0 ? 4.5 : 2.8);
+        const speed = 3.2 + Math.random() * 5.8;
         flake.style.left = (Math.random() * 100).toFixed(2) + '%';
-        flake.style.fontSize = (5 + Math.random() * 15).toFixed(1) + 'px';
-        flake.style.opacity = (0.45 + Math.random() * 0.55).toFixed(2);
-        flake.style.animationDuration = (8 + Math.random() * 17).toFixed(2) + 's';
-        flake.style.animationDelay = (-Math.random() * 25).toFixed(2) + 's';
-        flake.style.setProperty('--snow-drift', (Math.random() * 100 - 50).toFixed(0) + 'px');
+        flake.style.setProperty('--snow-size', size.toFixed(1) + 'px');
+        flake.style.setProperty('--snow-speed', speed.toFixed(2) + 's');
+        flake.style.setProperty('--snow-delay', (-Math.random() * speed).toFixed(2) + 's');
+        flake.style.setProperty('--snow-drift', (Math.random() * 150 - 75).toFixed(0) + 'px');
+        flake.style.setProperty('--snow-opacity', (0.48 + Math.random() * 0.48).toFixed(2));
         layer.appendChild(flake);
       }
     })();
