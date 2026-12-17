@@ -146,11 +146,86 @@
       .christmas-announcement a { margin-left:4px; }
     }
 
+
+    /* Christmas snowfall across the full storefront */
+    .christmas-snow { z-index: 36; opacity: .58; }
+    .christmas-snow span { color:#DCE8DF; font-size:15px; filter:drop-shadow(0 1px 2px rgba(23,61,44,.12)); }
+    .christmas-snow span:nth-child(6) { left:3%; animation-duration:24s; animation-delay:-13s; font-size:11px; }
+    .christmas-snow span:nth-child(7) { left:13%; animation-duration:16s; animation-delay:-7s; font-size:17px; }
+    .christmas-snow span:nth-child(8) { left:19%; animation-duration:22s; animation-delay:-18s; font-size:10px; }
+    .christmas-snow span:nth-child(9) { left:31%; animation-duration:18s; animation-delay:-2s; font-size:14px; }
+    .christmas-snow span:nth-child(10) { left:37%; animation-duration:25s; animation-delay:-16s; font-size:9px; }
+    .christmas-snow span:nth-child(11) { left:49%; animation-duration:17s; animation-delay:-11s; font-size:16px; }
+    .christmas-snow span:nth-child(12) { left:55%; animation-duration:23s; animation-delay:-5s; font-size:10px; }
+    .christmas-snow span:nth-child(13) { left:62%; animation-duration:19s; animation-delay:-14s; font-size:13px; }
+    .christmas-snow span:nth-child(14) { left:73%; animation-duration:26s; animation-delay:-9s; font-size:17px; }
+    .christmas-snow span:nth-child(15) { left:79%; animation-duration:18s; animation-delay:-3s; font-size:10px; }
+    .christmas-snow span:nth-child(16) { left:93%; animation-duration:21s; animation-delay:-17s; font-size:14px; }
+    .christmas-snow span:nth-child(17) { left:27%; animation-duration:27s; animation-delay:-21s; font-size:12px; }
+    .christmas-snow span:nth-child(18) { left:45%; animation-duration:20s; animation-delay:-6s; font-size:9px; }
+    .christmas-snow span:nth-child(19) { left:68%; animation-duration:16s; animation-delay:-12s; font-size:15px; }
+    .christmas-snow span:nth-child(20) { left:88%; animation-duration:24s; animation-delay:-19s; font-size:11px; }
+    .christmas-snow span:nth-child(21) { left:6%; animation-duration:19s; animation-delay:-15s; font-size:9px; }
+    .christmas-snow span:nth-child(22) { left:40%; animation-duration:22s; animation-delay:-4s; font-size:12px; }
+    .christmas-snow span:nth-child(23) { left:58%; animation-duration:18s; animation-delay:-20s; font-size:16px; }
+    .christmas-snow span:nth-child(24) { left:97%; animation-duration:25s; animation-delay:-8s; font-size:10px; }
+
+    .christmas-popup-overlay {
+      position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center;
+      padding:18px; background:rgba(9,25,18,.72); backdrop-filter:blur(7px);
+      -webkit-backdrop-filter:blur(7px);
+    }
+    .christmas-popup-overlay.hidden { display:none; }
+    .christmas-popup-card {
+      position:relative; width:min(100%,510px); overflow:hidden; border:1px solid rgba(216,182,106,.75);
+      border-radius:26px; color:#FFF9EC; text-align:center;
+      background:radial-gradient(circle at 50% 0%,rgba(216,182,106,.2),transparent 42%),linear-gradient(145deg,#123B2B 0%,#174632 58%,#762B2B 100%);
+      box-shadow:0 28px 90px rgba(0,0,0,.38); padding:34px 26px 28px;
+      animation:christmasPopupIn .42s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes christmasPopupIn { from { opacity:0; transform:translateY(18px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+    .christmas-popup-close {
+      position:absolute; top:13px; right:15px; width:36px; height:36px; border-radius:50%;
+      color:#FFF9EC; background:rgba(255,255,255,.12); font-size:24px; line-height:1;
+    }
+    .christmas-popup-close:hover { background:rgba(255,255,255,.22); }
+    .christmas-popup-kicker { color:#E8CC8D; font-size:10px; letter-spacing:.24em; text-transform:uppercase; font-weight:800; }
+    .christmas-popup-title { margin:12px 0 4px; color:#FFF9EC; font-family:'Cormorant Garamond',Georgia,serif; font-size:clamp(38px,8vw,58px); line-height:.98; font-weight:700; }
+    .christmas-popup-subtitle { color:#F0DDAF; font-family:'Cormorant Garamond',Georgia,serif; font-size:25px; }
+    .christmas-popup-copy { max-width:360px; margin:14px auto 19px; color:rgba(255,249,236,.84); font-size:13px; line-height:1.7; }
+    .christmas-popup-discount { display:inline-block; margin:5px 0 16px; color:#F2D99B; font-size:clamp(42px,10vw,64px); font-weight:800; line-height:1; letter-spacing:-.04em; }
+    .christmas-popup-code {
+      display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:330px; margin:0 auto 18px;
+      padding:11px 12px 11px 18px; border:1px dashed rgba(242,217,155,.85); border-radius:13px;
+      background:rgba(255,255,255,.09);
+    }
+    .christmas-popup-code strong { color:#FFF9EC; font-size:18px; letter-spacing:.16em; }
+    .christmas-popup-copy-btn { padding:8px 12px; border-radius:9px; background:#F2D99B; color:#173D2C; font-size:11px; font-weight:800; }
+    .christmas-popup-cta { display:inline-flex; justify-content:center; width:min(100%,330px); padding:14px 20px; border-radius:999px; background:#F2D99B; color:#173D2C; font-size:13px; font-weight:800; letter-spacing:.04em; transition:transform .2s,background .2s; }
+    .christmas-popup-cta:hover { transform:translateY(-2px); background:#FFF0C8; }
+    .christmas-popup-foot { margin-top:14px; color:rgba(255,249,236,.58); font-size:10px; }
+    @media(max-width:420px) { .christmas-popup-card { padding:31px 18px 23px; border-radius:22px; } }
+    @media(prefers-reduced-motion:reduce) { .christmas-popup-card { animation:none; } }
+
   </style>
 </head>
 <body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
-  <div class="christmas-snow" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span></div>
+  <div class="christmas-snow" aria-hidden="true"><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span><span>❄</span><span>✦</span><span>✧</span></div>
   <div class="christmas-announcement">PUNERVA Christmas Edit 2026 <a href="#products" onclick="navigateTo('products'); return false;">Explore the collection</a></div>
+  <div id="punerva-christmas-popup" class="christmas-popup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="christmas-popup-title">
+    <div class="christmas-popup-card">
+      <button type="button" class="christmas-popup-close" aria-label="Close Christmas offer" onclick="closeChristmasPopup()">×</button>
+      <div class="text-3xl mb-3" aria-hidden="true">🎄 ✨ 🎁</div>
+      <p class="christmas-popup-kicker">A little festive joy from PUNERVA</p>
+      <h2 id="christmas-popup-title" class="christmas-popup-title">Merry Christmas!</h2>
+      <p class="christmas-popup-subtitle">The season of giving is here.</p>
+      <p class="christmas-popup-copy">Celebrate the season with something special. Enjoy our <strong>biggest offer of the year</strong> on your PUNERVA favourites.</p>
+      <div class="christmas-popup-discount">20% OFF</div>
+      <div class="christmas-popup-code"><strong>CHRISTMAS20</strong><button type="button" class="christmas-popup-copy-btn" onclick="copyChristmasCoupon()">COPY CODE</button></div>
+      <button type="button" class="christmas-popup-cta" onclick="closeChristmasPopup(); navigateTo('products')">SHOP THE CHRISTMAS OFFER <span aria-hidden="true"> →</span></button>
+      <p class="christmas-popup-foot">Use code CHRISTMAS20 at checkout · Terms apply</p>
+    </div>
+  </div>
 
 
   <!-- TOAST CONTAINER -->
@@ -3020,6 +3095,39 @@
       }
     }
 
+
+    // ==================== CHRISTMAS OFFER POPUP ====================
+    function closeChristmasPopup() {
+      const popup = document.getElementById('punerva-christmas-popup');
+      if (popup) popup.classList.add('hidden');
+      try { sessionStorage.setItem('punervaChristmasPopupDismissed', '1'); } catch (_) {}
+    }
+
+    async function copyChristmasCoupon() {
+      const button = document.querySelector('.christmas-popup-copy-btn');
+      try {
+        await navigator.clipboard.writeText('CHRISTMAS20');
+        if (button) button.textContent = 'COPIED!';
+      } catch (_) {
+        if (button) button.textContent = 'CODE: CHRISTMAS20';
+      }
+    }
+
+    function showChristmasPopup() {
+      const popup = document.getElementById('punerva-christmas-popup');
+      if (!popup) return;
+      let dismissed = false;
+      try { dismissed = sessionStorage.getItem('punervaChristmasPopupDismissed') === '1'; } catch (_) {}
+      if (!dismissed) popup.classList.remove('hidden');
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeChristmasPopup();
+    });
+    document.getElementById('punerva-christmas-popup')?.addEventListener('click', (event) => {
+      if (event.target.id === 'punerva-christmas-popup') closeChristmasPopup();
+    });
+
     // ==================== INITIALIZATION ====================
     async function initApp() {
       const dbData = await PunervDB.loadAll();
@@ -3097,6 +3205,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', () => showChristmasPopup());
   </script>
 
   <!-- PUNERVA AI ASSISTANT -->
