@@ -203,7 +203,11 @@
       mask-image:linear-gradient(to bottom,black 0%,black 88%,transparent 100%);
     }
     body.punerva-christmas .christmas-snow span {
-      color:#FFFFFF; text-shadow:0 1px 5px rgba(40,65,48,.28),0 0 9px rgba(255,255,255,.8);
+      color:#FFFFFF !important;
+      -webkit-text-stroke:.65px rgba(24,58,42,.72);
+      text-shadow:0 1px 2px rgba(12,35,24,.9),0 0 5px rgba(12,35,24,.55),0 0 10px rgba(255,255,255,.95);
+      filter:drop-shadow(0 1px 2px rgba(12,35,24,.65));
+      opacity:1;
       will-change:transform,opacity;
     }
     @media (max-width:600px) {
