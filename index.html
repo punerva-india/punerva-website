@@ -103,9 +103,55 @@
     ::-webkit-scrollbar-track { background: var(--cream); }
     ::-webkit-scrollbar-thumb { background: var(--beige); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--sage); }
+
+    /* ==================== PUNERVA CHRISTMAS EDITION ==================== */
+    body.punerva-christmas { --christmas-red:#8F2D2D; --christmas-green:#123B2B; --christmas-gold:#D8B66A; }
+    .christmas-announcement {
+      position:relative; overflow:hidden; background:linear-gradient(105deg,#102F23 0%,#174632 52%,#7B2929 100%);
+      color:#FFF9EC; text-align:center; padding:10px 42px; font-size:11px; letter-spacing:.13em;
+      text-transform:uppercase; font-weight:700;
+    }
+    .christmas-announcement::before,.christmas-announcement::after {
+      content:"✦"; color:#E2C47E; position:absolute; top:50%; transform:translateY(-50%); font-size:15px;
+    }
+    .christmas-announcement::before { left:max(16px,calc((100% - 560px)/2)); }
+    .christmas-announcement::after { right:max(16px,calc((100% - 560px)/2)); }
+    .christmas-announcement a { color:#F2D99B; text-decoration:underline; text-underline-offset:3px; margin-left:8px; white-space:nowrap; }
+    .christmas-hero-label {
+      display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(143,45,45,.22);
+      background:linear-gradient(90deg,rgba(143,45,45,.09),rgba(197,164,93,.14)); color:#7B2929;
+      border-radius:999px; padding:7px 13px; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    }
+    .christmas-hero-label span { color:#B58A3A; }
+    .christmas-snow { position:fixed; inset:0; z-index:35; pointer-events:none; overflow:hidden; opacity:.42; }
+    .christmas-snow span { position:absolute; top:-24px; color:#A8B99A; font-size:12px; animation:punervaSnowFall linear infinite; text-shadow:0 1px 4px rgba(255,255,255,.7); }
+    .christmas-snow span:nth-child(1) { left:8%; animation-duration:17s; animation-delay:-4s; }
+    .christmas-snow span:nth-child(2) { left:24%; animation-duration:21s; animation-delay:-12s; font-size:9px; }
+    .christmas-snow span:nth-child(3) { left:43%; animation-duration:19s; animation-delay:-8s; }
+    .christmas-snow span:nth-child(4) { left:67%; animation-duration:23s; animation-delay:-15s; font-size:10px; }
+    .christmas-snow span:nth-child(5) { left:86%; animation-duration:18s; animation-delay:-6s; }
+    @keyframes punervaSnowFall {
+      0% { transform:translate3d(0,-24px,0) rotate(0deg); opacity:0; }
+      12% { opacity:.8; } 88% { opacity:.7; }
+      100% { transform:translate3d(28px,105vh,0) rotate(240deg); opacity:0; }
+    }
+    body.punerva-christmas .glass-nav { border-bottom-color:rgba(143,45,45,.24); }
+    body.punerva-christmas .btn-primary { background-color:#174632; }
+    body.punerva-christmas .btn-primary:hover { background-color:#7B2929; }
+    body.punerva-christmas .soft-card { border-color:rgba(143,45,45,.14); }
+    @media (prefers-reduced-motion:reduce) { .christmas-snow span { animation:none; display:none; } }
+    @media (max-width:480px) {
+      .christmas-announcement { font-size:9px; letter-spacing:.08em; padding:9px 28px; }
+      .christmas-announcement::before { left:9px; } .christmas-announcement::after { right:9px; }
+      .christmas-announcement a { margin-left:4px; }
+    }
+
   </style>
 </head>
-<body class="antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
+<body class="punerva-christmas antialiased selection:bg-forest selection:text-cream min-h-screen flex flex-col">
+  <div class="christmas-snow" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span></div>
+  <div class="christmas-announcement">PUNERVA Christmas Edit 2026 <a href="#products" onclick="navigateTo('products'); return false;">Explore the collection</a></div>
+
 
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -192,6 +238,9 @@
 
     <!-- PAGE: HOME -->
     <section id="page-home" data-page="home" class="page-section">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div class="christmas-hero-label"><span>✦</span> Season of Giving · Christmas Edition <span>✦</span></div>
+      </div>
       <!-- Hero Section -->
       <div class="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-20 subtle-pattern">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
