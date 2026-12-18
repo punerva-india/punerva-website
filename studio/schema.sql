@@ -17,9 +17,10 @@ create table if not exists public.studio_work_items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint studio_approval_consistency check (
-    (status <> 'approved' and approved_at is null and approved_by is null)
-    or (status = 'approved' and approved_at is not null and approved_by is not null)
-  )
+    (status not in ('approved','published') and approved_at is null and approved_by is null)
+    or (status in ('approved','published') and approved_at is not null and approved_by is not null)
+  ),
+  constraint studio_published_timestamp check (status <> 'published' or published_at is not null)
 );
 
 create table if not exists public.studio_activity (
@@ -81,16 +82,19 @@ returns trigger
 language plpgsql
 as $$
 begin
-  if new.status = 'published' and old.status <> 'approved' then
-    raise exception 'Only an approved work item can be published.';
-  end if;
-  if new.status = 'approved' and old.status <> 'approved' then
+  if new.status = 'published' then
+    if old.status <> 'approved' then
+      raise exception 'Only an approved work item can be published.';
+    end if;
+    new.published_at = coalesce(new.published_at, now());
+  elsif new.status = 'approved' and old.status <> 'approved' then
     new.approved_by = auth.uid();
     new.approved_at = now();
-  end if;
-  if new.status <> 'approved' then
+    new.published_at = null;
+  elsif new.status not in ('approved','published') then
     new.approved_by = null;
     new.approved_at = null;
+    new.published_at = null;
   end if;
   return new;
 end;
