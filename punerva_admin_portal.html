@@ -2047,12 +2047,8 @@
             const eligible = isOrderLabelEligible(order);
 
             let itemsHtml = '<p class="text-xs text-sage-700">No itemized JSON array stored on order row.</p>';
-            let items = [];
-            try {
-                items = Array.isArray(order.items) ? order.items : (typeof order.items === 'string' ? JSON.parse(order.items || '[]') : []);
-            } catch (_) {
-                items = [];
-            }
+            // Normalize both supported item quantity keys (quantity and qty) before rendering.
+            const items = extractOrderItems(order);
 
             if (items.length > 0) {
                 itemsHtml = `
@@ -2069,9 +2065,9 @@
                             ${items.map(it => `
                                 <tr>
                                     <td class="px-3 py-2 font-medium text-forest-950">${escapeHtml(it.name || it.product_name || 'Item')}</td>
-                                    <td class="px-3 py-2 text-center">${escapeHtml(it.quantity ?? 1)}</td>
+                                    <td class="px-3 py-2 text-center font-semibold">${escapeHtml(it.quantity)}</td>
                                     <td class="px-3 py-2 text-right">${formatCurrency(it.price)}</td>
-                                    <td class="px-3 py-2 text-right font-semibold">${formatCurrency((it.price || 0) * (it.quantity || 1))}</td>
+                                    <td class="px-3 py-2 text-right font-semibold">${formatCurrency(it.price * it.quantity)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
