@@ -1092,6 +1092,7 @@
             <span id="cart-total">₹0</span>
           </div>
         </div>
+        <p id="minimum-order-message" class="text-xs text-center text-red-700">Minimum order value is ₹299. Add ₹299 worth of products to proceed.</p>
         <button type="button" id="proceed-checkout-btn" onclick="openCheckoutModal()" class="w-full btn-primary py-3 rounded-full text-sm font-semibold">
           Proceed to Checkout
         </button>
@@ -2170,6 +2171,8 @@
       updateCartUI();
     }
 
+    const MINIMUM_ORDER_VALUE = 299;
+
     function computeCartTotals() {
       let subtotal = 0;
       let count = 0;
@@ -2231,9 +2234,17 @@
       document.getElementById('cart-delivery').textContent = delivery === 0 && subtotal > 0 ? 'FREE' : `₹${delivery.toLocaleString('en-IN')}`;
       document.getElementById('cart-total').textContent = `₹${total.toLocaleString('en-IN')}`;
       const coBtn = document.getElementById('proceed-checkout-btn');
-      coBtn.disabled = items.length === 0;
-      coBtn.classList.toggle('opacity-50', items.length === 0);
-      coBtn.classList.toggle('cursor-not-allowed', items.length === 0);
+      const minimumMessage = document.getElementById('minimum-order-message');
+      const minimumOrderMet = subtotal >= MINIMUM_ORDER_VALUE;
+      coBtn.disabled = items.length === 0 || !minimumOrderMet;
+      coBtn.classList.toggle('opacity-50', coBtn.disabled);
+      coBtn.classList.toggle('cursor-not-allowed', coBtn.disabled);
+      if (minimumMessage) {
+        minimumMessage.classList.toggle('hidden', items.length === 0 || minimumOrderMet);
+        minimumMessage.textContent = minimumOrderMet
+          ? ''
+          : 'Minimum order value is ₹' + MINIMUM_ORDER_VALUE + '. Add ₹' + (MINIMUM_ORDER_VALUE - subtotal).toLocaleString('en-IN') + ' more to proceed.';
+      }
       lucide.createIcons();
     }
 
@@ -2352,8 +2363,12 @@
     }
 
     function openCheckoutModal() {
-      const { items, total } = computeCartTotals();
+      const { items, subtotal, total } = computeCartTotals();
       if (items.length === 0) return;
+      if (subtotal < MINIMUM_ORDER_VALUE) {
+        showToast('Minimum order value is ₹' + MINIMUM_ORDER_VALUE + '. Add ₹' + (MINIMUM_ORDER_VALUE - subtotal).toLocaleString('en-IN') + ' more to proceed.', 'error');
+        return;
+      }
       closeCart();
       if (!state.currentUser) {
         pendingCheckoutAfterAuth = true;
@@ -2401,6 +2416,14 @@
       const p_payment_mode = selectedPayment ? selectedPayment.value : '';
       if (p_payment_mode !== 'COD' && p_payment_mode !== 'PENDING') {
         showCheckoutError('Please select a valid payment method.');
+        return;
+      }
+
+      const { subtotal: checkoutSubtotal } = computeCartTotals();
+      if (checkoutSubtotal < MINIMUM_ORDER_VALUE) {
+        const minOrderError = 'Minimum order value is ₹' + MINIMUM_ORDER_VALUE + '. Add ₹' + (MINIMUM_ORDER_VALUE - checkoutSubtotal).toLocaleString('en-IN') + ' more to place your order.';
+        showCheckoutError(minOrderError);
+        showToast(minOrderError, 'error');
         return;
       }
 
